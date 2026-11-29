@@ -10,7 +10,7 @@ ohmyzsh/ohmyzsh path:plugins/vagrant pin:e0fb74a8e229d63ad74f27f15dec8d93f2b64fe
 ohmyzsh/ohmyzsh path:plugins/vi-mode pin:e0fb74a8e229d63ad74f27f15dec8d93f2b64fee # HEAD
 ohmyzsh/ohmyzsh path:plugins/web-search pin:e0fb74a8e229d63ad74f27f15dec8d93f2b64fee # HEAD
 
-tinted-theming/base16-shell pin:9359c5da5adec80f374a6ef62178ab3e5613c800 # HEAD
+tinted-theming/base16-shell pin:e13e5017c8d6bd76edb9cef9e0b7c4f7f4e8435d # HEAD
 tinted-theming/base16-fzf kind:clone pin:e19a5e74bca9c1da8cf6f85f9e3225891d6fda98 # HEAD
 
 wfxr/forgit pin:8b638f4765cabe41bf3e86196cfcce388daa9266 # 26.11.0
