@@ -1,7 +1,8 @@
 {
   "$schema": "../nono-profile.schema.json",
   "meta": {
-    "name": "gh-approval"
+    "name": "gh-approval",
+    "description": "Preapproves selected GitHub CLI reads; other invocations require approval."
   },
   "command_policies": {
     "approval_backends": {

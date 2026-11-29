@@ -1,7 +1,8 @@
 {
   "$schema": "../nono-profile.schema.json",
   "meta": {
-    "name": "gh-rw"
+    "name": "gh-rw",
+    "description": "Allows authenticated GitHub API reads and writes, plus Git over HTTPS for personal repositories."
   },
   "network": {
     "allow_domain": [

@@ -1,7 +1,8 @@
 {
   "$schema": "../nono-profile.schema.json",
   "meta": {
-    "name": "base"
+    "name": "base",
+    "description": "Shared development sandbox with a writable working directory and access to common tooling."
   },
   "extends": [
     "default"

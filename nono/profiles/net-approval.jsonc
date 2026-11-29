@@ -1,7 +1,8 @@
 {
   "$schema": "../nono-profile.schema.json",
   "meta": {
-    "name": "net-approval"
+    "name": "net-approval",
+    "description": "Prompts for proxy connections outside the allowlist while keeping local approval services blocked."
   },
   "network": {
     // A CONNECT to a host outside allow_domain asks for approval instead of failing.

@@ -1,7 +1,8 @@
 {
   "$schema": "../nono-profile.schema.json",
   "meta": {
-    "name": "docker-approval"
+    "name": "docker-approval",
+    "description": "Requires approval for Docker commands and restricts credential helpers to Docker."
   },
   "command_policies": {
     "approval_backends": {

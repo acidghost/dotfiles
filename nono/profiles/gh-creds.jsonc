@@ -1,7 +1,8 @@
 {
   "$schema": "../nono-profile.schema.json",
   "meta": {
-    "name": "gh-creds"
+    "name": "gh-creds",
+    "description": "Supplies GitHub credentials through the proxy without exposing raw tokens to the session."
   },
   "environment": {
     "deny_vars": [
