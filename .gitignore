@@ -6,6 +6,7 @@ node_modules/
 agents/AGENTS.local.md
 btop/btop.log
 mpv/watch_later
+rex/ssh_config
 shell/env_local.sh
 vifm/vifm-help.txt
 vifm/vifminfo.json

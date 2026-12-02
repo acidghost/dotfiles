@@ -126,6 +126,7 @@
       glob: true
       path: nvim/*
     ~/.config/pip:
+    ~/.config/rex:
     ~/.config/starship.toml: etc/starship.toml
     ~/.config/uv:
     ~/.config/vifm:
