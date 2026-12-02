@@ -1,0 +1,30 @@
+{
+  "lastChangelogVersion": "1.7.0",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.2-sol",
+  "defaultThinkingLevel": "high",
+  "enabledModels": [
+    "zai/glm-5.3",
+    "zai/glm-5.3-flash",
+    "openai-codex/gpt-6-luna",
+    "openai-codex/gpt-6.1-terra",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.2-astra"
+  ],
+  "packages": [],
+  "theme": "dark",
+  "hideThinkingBlock": false,
+  "terminal": {
+    "showTerminalProgress": true
+  },
+  "markdown": {
+    "mermaid": "streaming"
+  },
+  "enableInstallTelemetry": false,
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
+  }
+}

@@ -145,6 +145,7 @@
     ~/.p10k.zsh: zsh/p10k.zsh
     ~/.pi/agent/AGENTS.md: agents/AGENTS.md
     ~/.pi/agent/extensions: pi/extensions
+    ~/.pi/agent/settings.json: pi/settings.json
     ~/.scripts:
       glob: true
       path: scripts/*
