@@ -4,6 +4,9 @@
     "name": "gh-rw",
     "description": "Allows authenticated GitHub API reads and writes, plus Git over HTTPS for personal repositories."
   },
+  "extends": [
+    "gh-creds"
+  ],
   "network": {
     "allow_domain": [
       {
