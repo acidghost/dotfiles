@@ -14,6 +14,10 @@
       "mise_manager",
       "python_runtime",
       {
+        "name": "linux_temp_read",
+        "when": "linux"
+      },
+      {
         "name": "user_caches_macos",
         "when": "macos"
       },
@@ -30,11 +34,14 @@
     ],
     "read": [
       "~/.agents",
-      "~/.config/coderv2/dotfiles",
       "~/.config/nono/packages",
       "~/.config/nono/profiles",
       "~/.dotfiles",
-      "~/wa"
+      "~/wa",
+      {
+        "path": "~/.config/coderv2/dotfiles",
+        "when": "linux"
+      }
     ],
     "read_file": [
       "~/.bunfig.toml",
@@ -43,8 +50,12 @@
     ],
     "bypass_protection": [
       // IMPORTANT: never store credentials in these!
+      "~/.bashrc",
       "~/.bunfig.toml",
-      "~/.npmrc"
+      "~/.npmrc",
+      "~/.zprofile",
+      "~/.zshenv",
+      "~/.zshrc"
     ]
   },
   "network": {
