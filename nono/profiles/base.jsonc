@@ -30,6 +30,7 @@
     ],
     "read": [
       "~/.agents",
+      "~/.config/coderv2/dotfiles",
       "~/.config/nono/packages",
       "~/.config/nono/profiles",
       "~/.dotfiles",

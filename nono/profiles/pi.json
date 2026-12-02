@@ -9,9 +9,6 @@
   "filesystem": {
     "allow": [
       "~/.pi/agent"
-    ],
-    "read": [
-      "~/.dotfiles/pi"
     ]
   }
 }
