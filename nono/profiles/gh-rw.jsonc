@@ -28,10 +28,9 @@
     "custom_credentials": {
       "github-git": {
         "upstream": "https://github.com",
-        "credential_key": "cmd://github",
+        "credential_key": "cmd://github_git",
         "inject_mode": "basic_auth",
         "env_var": "GH_GOH",
-        "credential_format": "x-access-token:{}",
         "endpoint_rules": [
           {
             "method": "GET",

@@ -17,8 +17,21 @@
         "gh-auth-cli",
         "token",
         "--non-interactive",
-        "--min-validity",
-        "20m"
+        "--type=installation",
+        "--min-validity=20m"
+      ],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 900,
+      "cache_path_regex": "^/repos/([^/]+)"
+    },
+    "github_git": {
+      "command": [
+        "gh-auth-cli",
+        "token",
+        "--non-interactive",
+        "--type=installation",
+        "--format=basic-auth",
+        "--min-validity=20m"
       ],
       "timeout_secs": 15,
       "cache_ttl_secs": 900,
