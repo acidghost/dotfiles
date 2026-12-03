@@ -1,8 +1,27 @@
 #!/usr/bin/env python3
+"""Launch a coding agent under nono with wrapper defaults and caller flags.
+
+For supported interactive Pi launches in Rex, run pi-rex inside nono with a
+unique launch ID. Save the flags for display; Rex replays the actual nono
+command, including that ID, when it restores the pane.
+"""
+
 import json
 import os
 import re
 import sys
+from pathlib import Path
+from uuid import uuid4
+
+
+def save_display_args(launch_id, metadata):
+    state = Path.home() / ".pi" / "agent" / "rex-resume"
+    state.mkdir(mode=0o700, exist_ok=True)
+    record = state / f"{launch_id}.args.json"
+    with os.fdopen(
+        os.open(record, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w"
+    ) as file:
+        file.write(metadata)
 
 
 def main():
@@ -38,8 +57,36 @@ def main():
 
     env = {**os.environ, "NONOW_NONO_ARGS": json.dumps(nono_args)}
 
+    command = [agent, *agent_args]
+    startup_flags = {
+        "-c": "--continue",
+        "--continue": "--continue",
+        "-r": "--resume",
+        "--resume": "--resume",
+    }
+    startup = startup_flags.get(agent_args[0]) if len(agent_args) == 1 else None
+    if (
+        agent == "pi"
+        and (not agent_args or startup)
+        and env.get("REX_BLOCK")
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+    ):
+        launch_id = str(uuid4())
+        command = ["pi-rex", launch_id]
+        if startup:
+            command.append(startup)
+        env.pop("OSC7577_TOKEN", None)
+        try:
+            save_display_args(launch_id, env["NONOW_NONO_ARGS"])
+        except OSError as error:
+            print(
+                f"nonow: could not save Rex sandbox display metadata: {error}",
+                file=sys.stderr,
+            )
+
     try:
-        os.execvpe("nono", ["nono", "run", *nono_args, "--", agent, *agent_args], env)
+        os.execvpe("nono", ["nono", "run", *nono_args, "--", *command], env)
     except OSError as error:
         print(f"nonow: {error}", file=sys.stderr)
         return 127

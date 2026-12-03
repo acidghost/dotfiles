@@ -192,3 +192,107 @@ for _, popup in ipairs(popups) do
   })
   rex.bind("popups/" .. popup.key, popup.name)
 end
+
+-- Replay nono's original flags rather than rebuilding the sandbox from Pi state.
+local nono_flags = {}
+for _, flag in ipairs({
+  "-a",
+  "-r",
+  "-w",
+  "-p",
+  "-c",
+  "-sp",
+  "-sc",
+  "--allow",
+  "--read",
+  "--write",
+  "--allow-file",
+  "--read-file",
+  "--write-file",
+  "--allow-unix-socket",
+  "--allow-unix-socket-bind",
+  "--allow-unix-socket-dir",
+  "--allow-unix-socket-dir-bind",
+  "--allow-unix-socket-subtree",
+  "--allow-unix-socket-subtree-bind",
+  "--bypass-protection",
+  "--suppress-save-prompt",
+  "--workdir",
+  "--profile",
+  "--extends",
+  "--config",
+  "--network-profile",
+  "--allow-domain",
+  "--deny-domain",
+  "--listen-port",
+  "--open-port",
+  "--allow-connect-port",
+  "--upstream-proxy",
+  "--upstream-bypass",
+  "--proxy-port",
+  "--proxy-ca-validity",
+  "--credential",
+  "--allow-endpoint",
+  "--env-credential",
+  "--allow-command",
+  "--block-command",
+  "--theme",
+  "--log-file",
+  "--skip-dir",
+  "--startup-timeout",
+  "--network-denial-audit-rate",
+  "--network-denial-audit-burst",
+  "--audit-sign-key",
+  "--name",
+  "--memory",
+  "--max-processes",
+  "--rollback-exclude",
+  "--rollback-include",
+  "--rollback-dest",
+  "--record-file",
+  "--deliver-to",
+}) do
+  nono_flags[flag] = { "keep", values = 1 }
+end
+for _, flag in ipairs({
+  "-s",
+  "-v",
+  "-vv",
+  "-vvv",
+  "--silent",
+  "--verbose",
+  "--allow-cwd",
+  "--block-net",
+  "--trust-proxy-ca",
+  "--allow-launch-services",
+  "--allow-gpu",
+  "--strict-broker-path",
+  "--allow-http2",
+  "--no-diagnostics",
+  "--diagnostics-json",
+  "--no-audit",
+  "--no-audit-integrity",
+  "--audit-integrity",
+  "--trust-override",
+  "--capability-elevation",
+  "--rollback",
+  "--no-rollback-prompt",
+  "--no-rollback",
+  "--rollback-all",
+  "--record",
+  "--record-required",
+}) do
+  nono_flags[flag] = "keep"
+end
+-- Rex detection cannot replay the two-value --env-credential-map option.
+local function trust_nono_pi(name, ...)
+  rex.set("resume.trust." .. name, {
+    command = { "nono", "run", "--", "pi-rex", rex.match.uuid, ... },
+    flags = nono_flags,
+    detect = true,
+  })
+end
+
+trust_nono_pi("nono_pi")
+trust_nono_pi("nono_pi_continue", "--continue")
+trust_nono_pi("nono_pi_resume", "--resume")

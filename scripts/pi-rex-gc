@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""List pi-rex metadata and remove explicitly selected, unreferenced launches."""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import quote
+
+UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+METADATA = re.compile(rf"({UUID})\.(?:id|args\.json)")
+# nonow execs nono, which retains the adapter and launch ID in its argv.
+NONO_PROCESS = re.compile(
+    rf"^(?:\S*/)?nono run (?:.* )?-- (?:/[^\n]*/)?pi-rex ({UUID})(?: --(?:continue|resume))?$"
+)
+
+
+def run(command):
+    return subprocess.check_output(command, text=True, timeout=6)
+
+
+def open_launches():
+    launches = set()
+    for line in run(["ps", "-axww", "-o", "uid=", "-o", "command="]).splitlines():
+        fields = line.split(maxsplit=1)
+        if len(fields) == 2 and fields[0] == str(os.getuid()):
+            match = NONO_PROCESS.fullmatch(fields[1].rstrip())
+            if match:
+                launches.add(match[1])
+    return launches
+
+
+def command_launch(command):
+    if len(command) < 5 or command[0] != "nono" or command[1] != "run":
+        return None
+    tail = command[:-1] if command[-1] in ("--continue", "--resume") else command
+    separator, adapter, launch = tail[-3:]
+    if (
+        separator == "--"
+        and Path(adapter).name == "pi-rex"
+        and re.fullmatch(UUID, launch)
+    ):
+        return launch
+    return None
+
+
+def rex_launches(server):
+    cli = ["rex", "--autostart=false", "--timeout", "4s"]
+    if server:
+        cli.extend(["-S", server])
+    sessions = json.loads(run([*cli, "api", "call", "session.list", "{}"]))["sessions"]
+    for session in sessions or []:
+        sid = session["session_id"]
+        scope = json.dumps({"session_id": sid})
+        blocks = json.loads(run([*cli, "api", "call", "session.list_blocks", scope]))[
+            "blocks"
+        ]
+        for block in blocks or []:
+            if block["creator_name"] != "com.superlogical.terminal":
+                continue
+            pane = [*cli, "block", "call", "-s", sid, "-b", block["block_id"]]
+            records = json.loads(run([*pane, "program_resume_records"]))["records"]
+            foreground = None
+            for record in records or []:
+                if not (launch := command_launch(record["command"])):
+                    continue
+                if record.get("source") == "detected" and foreground is None:
+                    foreground = (
+                        json.loads(run([*pane, "process"])).get("foreground") or {}
+                    )
+                live = bool(
+                    foreground
+                    and foreground.get("pid") == record.get("owner", {}).get("pid")
+                )
+                yield launch, live
+
+
+def conversation(state, launch):
+    record = state / f"{launch}.id"
+    try:
+        with record.open(encoding="ascii") as file:
+            value = file.read(38).removesuffix("\n")
+    except (OSError, UnicodeError):
+        return "-"
+    return (
+        value if value == "fresh" or re.fullmatch(UUID, value, re.IGNORECASE) else "-"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--server",
+        action="append",
+        help="Rex endpoint to inspect (repeatable; defaults to the local server)",
+    )
+    parser.add_argument(
+        "--apply",
+        nargs="+",
+        metavar="LAUNCH_ID",
+        help="delete metadata for these launch IDs only",
+    )
+    args = parser.parse_args()
+    targets = set(args.apply or [])
+    if any(not re.fullmatch(UUID, launch) for launch in targets):
+        parser.error("--apply requires lowercase launch UUIDs")
+
+    state = Path.home() / ".pi" / "agent" / "rex-resume"
+    if state.is_symlink():
+        parser.error(f"not a regular metadata directory: {state}")
+    launches = set()
+    if state.exists():
+        for path in state.iterdir():
+            if match := METADATA.fullmatch(path.name):
+                launches.add(match[1])
+    if targets - launches:
+        parser.error("no metadata for: " + ", ".join(sorted(targets - launches)))
+    if not launches:
+        print("No pi-rex metadata found.")
+        return 0
+
+    failures = (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError)
+    complete = True
+    opened = set()
+    referenced = set()
+    try:
+        opened = open_launches()
+    except failures:
+        print("warning: could not inspect local processes", file=sys.stderr)
+        complete = False
+    local_socket = (
+        Path.home() / "Library" / "Application Support" / "rex" / "server.sock"
+    )
+    default_server = (
+        f"unix://{quote(str(local_socket))}" if sys.platform == "darwin" else None
+    )
+    for server in args.server or [default_server]:
+        try:
+            for launch, live in rex_launches(server):
+                referenced.add(launch)
+                if live:
+                    opened.add(launch)
+        except failures:
+            print(
+                f"warning: could not fully inspect Rex at {server or 'the default endpoint'}",
+                file=sys.stderr,
+            )
+            complete = False
+
+    if not targets:
+        print(
+            "LAUNCH ID                             PI CONVERSATION                       STATUS"
+        )
+        for launch in sorted(launches):
+            if launch in opened:
+                status = "open"
+            elif launch in referenced:
+                status = "referenced by Rex"
+            else:
+                status = "candidate" if complete else "unknown"
+            print(f"{launch}  {conversation(state, launch):36}  {status}")
+        return 0
+
+    blocked = targets & (opened | referenced)
+    if not complete or blocked:
+        if not complete:
+            print("Refusing deletion: inspection was incomplete.", file=sys.stderr)
+        if blocked:
+            print(
+                "Refusing deletion: still in use: " + ", ".join(sorted(blocked)),
+                file=sys.stderr,
+            )
+        return 1
+    for launch in sorted(targets):
+        for suffix in (".id", ".args.json"):
+            (state / f"{launch}{suffix}").unlink(missing_ok=True)
+        print(f"Removed metadata for {launch}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
