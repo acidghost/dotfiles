@@ -296,3 +296,19 @@ end
 trust_nono_pi("nono_pi")
 trust_nono_pi("nono_pi_continue", "--continue")
 trust_nono_pi("nono_pi_resume", "--resume")
+
+-- Prosession restores the editor's saved layout on a bare startup.
+local vim_commands = { "nvim", "vim" }
+rex.set("resume.trust.vim", { command = { vim_commands }, detect = true })
+-- Rex matches a fixed argument count. Without --, reject Vim options and +commands.
+for count = 1, 4 do
+  local plain = { vim_commands }
+  local literal = { vim_commands, "--" }
+  for _ = 1, count do
+    plain[#plain + 1] = rex.match.name
+    literal[#literal + 1] = rex.match.any
+  end
+  local suffix = count == 1 and "" or "_" .. count
+  rex.set("resume.trust.vim_file" .. suffix, { command = plain, detect = true })
+  rex.set("resume.trust.vim_literal_file" .. suffix, { command = literal, detect = true })
+end
