@@ -4,6 +4,17 @@ rex.bind("alt+down", "pane.send_key", { key = "alt+f11" })
 rex.bind("cmd+shift+t", "pane.new_floating")
 
 -- tmux popups: persistent floats follow the invoking tab within a session.
+
+---@class RexPopup
+---@field key string
+---@field name string
+---@field label string
+---@field size number
+---@field shell? string
+---@field command? string[]
+
+---@param block_id? string
+---@return string?
 local function popup_cwd(block_id)
   if not block_id then
     return nil
@@ -28,6 +39,9 @@ local function popup_cwd(block_id)
   end
 end
 
+---@param view RexSessionView
+---@param block_id? string
+---@return RexWindow?
 local function popup_tab(view, block_id)
   local active
   for _, window in ipairs(view.windows or {}) do
@@ -47,6 +61,10 @@ local function popup_tab(view, block_id)
   return active
 end
 
+---@param tab RexWindow
+---@param block_id string
+---@param bounds number[] x, y, width, height as fractions of the tab.
+---@return string layer_id
 local function move_popup(tab, block_id, bounds)
   local anchor
   for _, layer in ipairs(tab.layers or {}) do
@@ -74,6 +92,8 @@ local function move_popup(tab, block_id, bounds)
   return floated.layer_id
 end
 
+---@param ctx RexActionContext
+---@param popup RexPopup
 local function run_popup(ctx, popup)
   local view, err = rex.session.view({})
   if not view then
@@ -148,6 +168,7 @@ exec ${=CODING_AGENT}
 rex.bind("alt+p", "client.mode.enter", { name = "popups", once = true })
 rex.bind("popups/escape", "client.mode.exit")
 
+---@type RexPopup[]
 local popups = {
   { key = "p", name = "popup_scratch", label = "Scratch Popup", size = 0.75 },
   {
