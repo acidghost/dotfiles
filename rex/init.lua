@@ -333,3 +333,5 @@ for count = 1, 4 do
   rex.set("resume.trust.vim_file" .. suffix, { command = plain, detect = true })
   rex.set("resume.trust.vim_literal_file" .. suffix, { command = literal, detect = true })
 end
+
+rex.set("resume.trust.btop", { command = { "btop" }, detect = true })
