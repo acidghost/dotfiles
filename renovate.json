@@ -105,6 +105,12 @@
     },
     {
       "matchDepNames": [
+        "antidote"
+      ],
+      "commitMessagePrefix": "[zsh]"
+    },
+    {
+      "matchDepNames": [
         "perl"
       ],
       "allowedVersions": "/^5\\.[0-9]*[02468](\\.[0-9]+)?$/"
