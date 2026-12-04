@@ -62,7 +62,9 @@
     {
       "matchDepNames": [
         "@earendil-works/pi-coding-agent",
-        "pi"
+        "pi",
+        "codex",
+        "nono"
       ],
       "minimumReleaseAge": "1d"
     },
