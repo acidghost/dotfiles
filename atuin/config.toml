@@ -2,6 +2,15 @@ style = "compact"
 inline_height = 30
 show_preview = true
 history_filter = ["^zkj "]
+update_check = false
+search_mode = "daemon-fuzzy"
+
+[daemon]
+enabled = true
+autostart = true
 
 [theme]
 name = "purple"
+
+[threads]
+enabled = true
