@@ -7,7 +7,7 @@ version = "v1.7.0"
 minimum_release_age = "1d"
 
 [tools.nono]
-version = "0.82.0"
+version = "v0.83.0"
 minimum_release_age = "1d"
 
 [tools."github:acidghost/nono-hitl"]
