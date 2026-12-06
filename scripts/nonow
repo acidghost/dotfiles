@@ -57,6 +57,10 @@ def main():
 
     env = {**os.environ, "NONOW_NONO_ARGS": json.dumps(nono_args)}
 
+    if agent == "pi":
+        # Pi's native resume command would omit nono.
+        env.pop("OSC7577_TOKEN", None)
+
     command = [agent, *agent_args]
     startup_flags = {
         "-c": "--continue",
@@ -65,6 +69,7 @@ def main():
         "--resume": "--resume",
     }
     startup = startup_flags.get(agent_args[0]) if len(agent_args) == 1 else None
+
     if (
         agent == "pi"
         and (not agent_args or startup)
@@ -76,7 +81,6 @@ def main():
         command = ["pi-rex", launch_id]
         if startup:
             command.append(startup)
-        env.pop("OSC7577_TOKEN", None)
         try:
             save_display_args(launch_id, env["NONOW_NONO_ARGS"])
         except OSError as error:

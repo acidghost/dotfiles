@@ -6,6 +6,9 @@
   "extends": [
     "personal"
   ],
+  "environment": {
+    "deny_vars": ["OSC7577_TOKEN"]
+  },
   "filesystem": {
     "allow": [
       "~/.pi/agent"
