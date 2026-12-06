@@ -32,6 +32,19 @@
       ],
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "loose"
+    },
+    {
+      "customType": "jsonata",
+      "description": "Keep the Pi changelog version in sync with Pi updates",
+      "fileFormat": "json",
+      "managerFilePatterns": [
+        "/^pi\\/settings\\.json$/"
+      ],
+      "matchStrings": [
+        "{\"currentValue\": lastChangelogVersion}"
+      ],
+      "datasourceTemplate": "npm",
+      "depNameTemplate": "@earendil-works/pi-coding-agent"
     }
   ],
   "packageRules": [
