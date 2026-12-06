@@ -7,7 +7,9 @@
     "personal"
   ],
   "environment": {
-    "deny_vars": ["OSC7577_TOKEN"]
+    "deny_vars": [
+      "OSC7577_TOKEN"
+    ]
   },
   "filesystem": {
     "allow": [

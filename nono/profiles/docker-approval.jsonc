@@ -41,7 +41,9 @@
                 "$TMPDIR",
                 "$HOME/.docker"
               ],
-              "credentials": ["docker-socket"],
+              "credentials": [
+                "docker-socket"
+              ],
               "environment": {
                 "allow_vars": [
                   "USER",
@@ -88,6 +90,7 @@
             },
             "invocation_policy": {
               "default": "deny",
+              // biome-ignore format: nope
               "allow": [
                 { "argv": { "exact": ["get"] } },
                 { "argv": { "exact": ["list"] } },
@@ -114,6 +117,7 @@
             },
             "invocation_policy": {
               "default": "deny",
+              // biome-ignore format: nope
               "allow": [
                 { "argv": { "exact": ["get"] } },
                 { "argv": { "exact": ["list"] } },

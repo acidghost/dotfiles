@@ -18,7 +18,10 @@
     },
     "commands": {
       "git": {
-        "can_use": ["ssh", "ssh-keygen"],
+        "can_use": [
+          "ssh",
+          "ssh-keygen"
+        ],
         "from": {
           "session": {
             "sandbox": {
@@ -40,6 +43,7 @@
             },
             "invocation_policy": {
               "default": "approve",
+              // biome-ignore format: nope
               "allow": [
                 { "argv": { "prefix": ["add"] } },
                 { "argv": { "prefix": ["branch", "--show-current"] } },
@@ -67,7 +71,12 @@
             "sandbox": {
               // Disable connection multiplexing so one git-over-ssh run cannot
               // reuse or plant a shared control socket for a later connection.
-              "argv_prepend": ["-o", "ControlMaster=no", "-o", "ControlPath=none"],
+              "argv_prepend": [
+                "-o",
+                "ControlMaster=no",
+                "-o",
+                "ControlPath=none"
+              ],
               "environment": {
                 "allow_vars": [
                   "PATH",
@@ -85,7 +94,9 @@
               "fs_read": [
                 "~/.ssh/"
               ],
-              "credentials": ["secretive-signing-agent"],
+              "credentials": [
+                "secretive-signing-agent"
+              ],
               // LIMITATION: macOS cannot scope raw TCP/22 by host, so this stays
               // open. The signing agent is reachable to any host ssh connects to.
               "network": {
@@ -102,11 +113,16 @@
               "fs_read": [
                 "$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/PublicKeys"
               ],
-              "fs_write": ["/tmp"],
-              "credentials": ["secretive-signing-agent"]
+              "fs_write": [
+                "/tmp"
+              ],
+              "credentials": [
+                "secretive-signing-agent"
+              ]
             },
             "invocation_policy": {
               "default": "deny",
+              // biome-ignore format: nope
               "allow": [
                 { "argv": { "prefix": ["-Y", "sign", "-n", "git", "-f"] } }
               ]
