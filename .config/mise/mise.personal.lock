@@ -4,6 +4,6 @@ lockfile_version = 3
 
 [[tools."npm:igir"]]
 version = "5.8.1"
-aube = { path = "locks/mise.personal/npm-igir/5.8.1", digest = "sha256:91f3dd82ff16450668e4d88e5bb63d8a819733853f53b9591d23317f76caf5c8" }
+aube = { path = "locks/mise.personal/npm-igir/5.8.1", digest = "sha256:02ab434baef904ab01bbe09c1ec6288fb18df66e74367cf8aa1158135261f789" }
 backend = "npm:igir"
 specifiers = ["5.8.1"]
