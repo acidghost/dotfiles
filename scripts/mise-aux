@@ -33,7 +33,7 @@ class MiseVersion(TypedDict):
 
 def _run(*cmd: str) -> str:
     print("running:", shlex.join(cmd))
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, check=False, capture_output=True, text=True)
     try:
         r.check_returncode()
     except subprocess.SubprocessError:
@@ -72,7 +72,7 @@ def _copy_completion(tool: str, src: str) -> None:
 def _mise_ls() -> dict[str, list[MiseVersion]]:
     r = _run("mise", "ls", "--current", "--json")
     d = json.loads(r)
-    for k in d.keys():
+    for k in d:
         d[k] = [MiseVersion(**v) for v in d[k]]
     return d
 
@@ -85,6 +85,11 @@ def atuin(_v: MiseVersion) -> None:
 def bat(_v: MiseVersion) -> None:
     r = _run("bat", "--completion", SHELL)
     _completion("bat", r)
+
+
+def delta(_v: MiseVersion) -> None:
+    r = _run("delta", "--generate-completion", SHELL)
+    _completion("delta", r)
 
 
 def fd(_v: MiseVersion) -> None:
@@ -120,6 +125,11 @@ def ripgrep(_v: MiseVersion) -> None:
 def starship(_v: MiseVersion) -> None:
     r = _run("starship", "completions", SHELL)
     _completion("starship", r)
+
+
+def yq(_v: MiseVersion) -> None:
+    r = _run("yq", "completion", SHELL)
+    _completion("yq", r)
 
 
 def zoxide(v: MiseVersion) -> None:
