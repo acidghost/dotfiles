@@ -1,2 +1,3 @@
 [tools]
+coder = "2.39.5"
 "npm:igir" = "5.8.1"

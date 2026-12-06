@@ -2,6 +2,53 @@
 
 lockfile_version = 3
 
+[[tools.coder]]
+version = "2.39.5"
+backend = "aqua:coder/coder"
+specifiers = ["2.39.5"]
+
+[tools.coder."platforms.linux-arm64"]
+checksum = "sha256:a1a9bd7f250ddb548bb663b9250f93e16d26335361c8f2ef43468969abe32b96"
+url = "https://github.com/coder/coder/releases/download/v2.39.5/coder_2.39.5_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/coder/coder/releases/assets/789269038"
+provenance = "github-attestations"
+
+[tools.coder."platforms.linux-arm64-musl"]
+checksum = "sha256:a1a9bd7f250ddb548bb663b9250f93e16d26335361c8f2ef43468969abe32b96"
+url = "https://github.com/coder/coder/releases/download/v2.39.5/coder_2.39.5_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/coder/coder/releases/assets/789269038"
+provenance = "github-attestations"
+
+[tools.coder."platforms.linux-x64"]
+checksum = "sha256:be279de07fd225b8ac97b6b236afb51a108c9d32122cd4b975769930f6546556"
+url = "https://github.com/coder/coder/releases/download/v2.39.5/coder_2.39.5_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/coder/coder/releases/assets/789268993"
+provenance = "github-attestations"
+
+[tools.coder."platforms.linux-x64-musl"]
+checksum = "sha256:be279de07fd225b8ac97b6b236afb51a108c9d32122cd4b975769930f6546556"
+url = "https://github.com/coder/coder/releases/download/v2.39.5/coder_2.39.5_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/coder/coder/releases/assets/789268993"
+provenance = "github-attestations"
+
+[tools.coder."platforms.macos-arm64"]
+checksum = "sha256:9b14ff7f452ab049de0e34d3826c301db815611cf4a1cf07a3f85654ed4e22a2"
+url = "https://github.com/coder/coder/releases/download/v2.39.5/coder_2.39.5_darwin_arm64.zip"
+url_api = "https://api.github.com/repos/coder/coder/releases/assets/789268647"
+provenance = "github-attestations"
+
+[tools.coder."platforms.macos-x64"]
+checksum = "sha256:960ca18b1a143026949b1131634fd28ebd3c7589e61aa4088956dee519cf3687"
+url = "https://github.com/coder/coder/releases/download/v2.39.5/coder_2.39.5_darwin_amd64.zip"
+url_api = "https://api.github.com/repos/coder/coder/releases/assets/789268620"
+provenance = "github-attestations"
+
+[tools.coder."platforms.windows-x64"]
+checksum = "sha256:74123b4bb7e20eb9d92b09f803acb0cc995953ad07f9672651646ff833aefab9"
+url = "https://github.com/coder/coder/releases/download/v2.39.5/coder_2.39.5_windows_amd64.zip"
+url_api = "https://api.github.com/repos/coder/coder/releases/assets/789269424"
+provenance = "github-attestations"
+
 [[tools."npm:igir"]]
 version = "5.8.1"
 aube = { path = "locks/mise.personal/npm-igir/5.8.1", digest = "sha256:4f76f9ac300e260ab93f7031b2cb1b0889811b64d970dec75ee0c24c8f81dc45" }
