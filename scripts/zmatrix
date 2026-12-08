@@ -1,0 +1,27 @@
+#!/usr/bin/env zsh
+# Matrix rain. Any key quits.
+chars=({a..z} {A..Z} {0..9} '#' '$' '%' '&' '*' '+' '=' '?')
+trap "printf '\e[0m\e[?25h\e[?1049l'" EXIT
+printf '\e[?1049h\e[?25l'
+while ! read -rsk1 -t 0.05; do
+  # Poll the size: SIGWINCH doesn't reliably reach a non-interactive zsh.
+  size=$(stty size)
+  if [[ $size != $last_size ]]; then
+    last_size=$size rows=${size% *} cols=${size#* } head=() len=()
+    printf '\e[2J'
+  fi
+  frame=
+  for ((c = 1; c <= cols; c += 2)); do
+    h=${head[c]:-0}
+    if ((h == 0)); then
+      ((RANDOM % 20)) && continue
+      h=1 len[c]=$((RANDOM % rows + 3))
+    fi
+    ((h > 1 && h - 1 <= rows)) && frame+="\e[$((h - 1));${c}H\e[32m${chars[RANDOM % $#chars + 1]}"
+    ((h <= rows)) && frame+="\e[${h};${c}H\e[97m${chars[RANDOM % $#chars + 1]}"
+    t=$((h - len[c]))
+    ((t >= 1 && t <= rows)) && frame+="\e[${t};${c}H "
+    head[c]=$((t > rows ? 0 : h + 1))
+  done
+  printf '%b' "$frame"
+done
