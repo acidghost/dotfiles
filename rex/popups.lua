@@ -1,5 +1,7 @@
 -- popups: persistent floats follow the invoking tab within a session.
 
+local common = require("common")
+
 ---@class RexPopup
 ---@field key string
 ---@field name string
@@ -34,33 +36,12 @@ local function popup_cwd(block_id)
   end
 end
 
----@param view RexSessionView
----@param block_id? string
----@return RexWindow?
-local function popup_tab(view, block_id)
-  local active
-  for _, window in ipairs(view.windows or {}) do
-    if window.window_id == view.active_window_id then
-      active = window
-    end
-    if block_id then
-      for _, layer in ipairs(window.layers or {}) do
-        for _, block in ipairs(layer.blocks or {}) do
-          if block.block_id == block_id then
-            return window
-          end
-        end
-      end
-    end
-  end
-  return active
-end
-
+---@param ctx RexActionContext
 ---@param tab RexWindow
 ---@param block_id string
 ---@param bounds number[] x, y, width, height as fractions of the tab.
 ---@return string layer_id
-local function move_popup(tab, block_id, bounds)
+local function move_popup(ctx, tab, block_id, bounds)
   local anchor
   for _, layer in ipairs(tab.layers or {}) do
     if layer.kind == "tiled" then
@@ -73,13 +54,7 @@ local function move_popup(tab, block_id, bounds)
   end
 
   -- Rex can move a block between tabs, but only a tiled block can be floated.
-  local moved, move_err = rex.session.move_block({
-    block_id = block_id,
-    anchor_block_id = anchor.block_id,
-  })
-  if not moved then
-    error(move_err, 0)
-  end
+  common.call(ctx, "session.move_block", { block_id = block_id, anchor_block_id = anchor.block_id })
   local floated, float_err = rex.session.float_block({ block_id = block_id, bounds = bounds })
   if not floated then
     error("Popup moved as a split but could not be floated: " .. float_err, 0)
@@ -90,46 +65,34 @@ end
 ---@param ctx RexActionContext
 ---@param popup RexPopup
 local function run_popup(ctx, popup)
-  local view, err = rex.session.view({})
-  if not view then
-    error(err, 0)
-  end
-  local tab = popup_tab(view, ctx.block_id)
+  local view = common.call(ctx, "session.view", {})
+  local tab = common.block_tab(view, ctx.block_id)
   if not tab then
     error("No tab to open a popup in", 0)
   end
   local margin = (1 - popup.size) / 2
   local bounds = { margin, margin, popup.size, popup.size }
 
-  for _, window in ipairs(view.windows or {}) do
-    for _, layer in ipairs(window.layers or {}) do
-      if layer.kind == "floating" then
-        for _, block in ipairs(layer.blocks or {}) do
-          if block.label == popup.label then
-            local other_tab = window.window_id ~= tab.window_id
-            local layer_id = layer.layer_id
-            if other_tab then
-              layer_id = move_popup(tab, block.block_id, layer.bounds or bounds)
-            end
-            local hide = not other_tab and layer.state ~= "minimized"
-            local result, state_err = rex.call("session.set_layer_state", {
-              session_id = ctx.session_id,
-              layer_id = layer_id,
-              state = hide and "minimized" or "normal",
-              focus = not hide,
-            })
-            if not result then
-              error(state_err, 0)
-            end
-            return
-          end
-        end
-      end
+  local window, layer, block = common.find_block(view, function(candidate, candidate_layer)
+    return candidate_layer.kind == "floating" and candidate.label == popup.label
+  end)
+  if window and layer and block then
+    local other_tab = window.window_id ~= tab.window_id
+    local layer_id = layer.layer_id
+    if other_tab then
+      layer_id = move_popup(ctx, tab, block.block_id, layer.bounds or bounds)
     end
+    local hide = not other_tab and layer.state ~= "minimized"
+    common.call(ctx, "session.set_layer_state", {
+      layer_id = layer_id,
+      state = hide and "minimized" or "normal",
+      focus = not hide,
+    })
+    return
   end
 
   local block_id = ctx.block_id or tab.focused_block_id
-  local result, create_err = rex.session.new_layer({
+  common.call(ctx, "session.new_layer", {
     window_id = tab.window_id,
     bounds = bounds,
     layout = {
@@ -145,9 +108,6 @@ local function run_popup(ctx, popup)
     },
     focus = true,
   })
-  if not result then
-    error(create_err, 0)
-  end
 end
 
 local agent = [=[
