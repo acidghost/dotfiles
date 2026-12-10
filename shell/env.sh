@@ -64,6 +64,10 @@ export QT_QPA_PLATFORMTHEME=qt5ct
 export SEMGREP_ENABLE_VERSION_CHECK=no
 export SEMGREP_SEND_METRICS=off
 
+# Plannotator
+export PLANNOTATOR_REMOTE=0
+export PLANNOTATOR_PORT=19432-19463
+
 # Locale settings
 if [ -z "$LANG" ]; then
     # shellcheck disable=SC2154 # $container is defined in /etc/environment

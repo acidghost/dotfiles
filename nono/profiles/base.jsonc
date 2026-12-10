@@ -5,7 +5,8 @@
     "description": "Shared development sandbox with a writable working directory and access to common tooling."
   },
   "extends": [
-    "default"
+    "default",
+    "plannotator"
   ],
   "groups": {
     "include": [

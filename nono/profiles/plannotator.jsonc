@@ -1,0 +1,21 @@
+{
+  "$schema": "../nono-profile.schema.json",
+  "meta": {
+    "name": "plannotator",
+    "description": "Allows interacting with Plannotator for planning and human reviews."
+  },
+  "filesystem": {
+    "allow": [
+      "$HOME/.plannotator"
+    ]
+  },
+  "network": {
+    // Same range configured via PLANNOTATOR_PORT
+    "listen_port_range": [
+      [
+        19432,
+        19463
+      ]
+    ]
+  }
+}

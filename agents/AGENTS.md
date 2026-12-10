@@ -81,6 +81,8 @@ optimized for reading — single column, serif body text, light/dark aware, with
 a slider to widen the page for large tables.
 Markdown plans are fine when no formatting is needed.
 
+When available, open plans for me to review with plannotator.
+
 ## Documentation
 
 Documentation must remain current for the longest time possible, without introducing maintenance
