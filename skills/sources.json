@@ -1,4 +1,9 @@
 {
+  "effective-html": {
+    "repo": "plannotator/effective-html",
+    "path": "skills",
+    "commit": "5ce160a3e76dc1c0f9301f8a1903704ec607636a"
+  },
   "plannotator": {
     "repo": "backnotprop/plannotator",
     "path": "apps/skills",
