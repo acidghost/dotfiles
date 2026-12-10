@@ -8,6 +8,8 @@ alias ll='ls -lh'
 alias la='ls -Alh'
 alias l='ls -alh'
 
+alias mkcds="mkcd ~/wa/scratch"
+
 alias ta='tmux attach'
 alias tat='tmux attach -t'
 alias ts='tmux new-session -s'
