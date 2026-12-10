@@ -45,6 +45,18 @@
       ],
       "datasourceTemplate": "npm",
       "depNameTemplate": "@earendil-works/pi-coding-agent"
+    },
+    {
+      "customType": "jsonata",
+      "description": "Update skill tags and their pinned commits together",
+      "fileFormat": "json",
+      "managerFilePatterns": [
+        "skills/sources.json"
+      ],
+      "matchStrings": [
+        "*[tag and commit].{\"depName\": repo, \"currentValue\": tag, \"currentDigest\": commit}"
+      ],
+      "datasourceTemplate": "github-tags"
     }
   ],
   "packageRules": [
@@ -59,6 +71,7 @@
     },
     {
       "matchDepNames": [
+        "backnotprop/plannotator",
         "biome"
       ],
       "commitMessagePrefix": "[mise]"

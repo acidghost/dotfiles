@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Local skill discovery, permanent links, and isolated agent launches (stdlib only)."""
+"""Discover, sync, link, and launch skills (stdlib only)."""
 
 import argparse
+import base64
 import errno
 import fnmatch
 import glob
+import hashlib
 import json
 import os
 import re
 import shlex
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from urllib import error, parse, request
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SRC_ROOT = (
@@ -23,7 +27,8 @@ SRC_ROOT = (
     .expanduser()
     .resolve()
 )
-SKIP_DIRS = {".git", "node_modules", "dist", "build", "__pycache__", ".venv"}
+REMOTE_ROOT = SRC_ROOT / ".remote"
+SKIP_DIRS = {".git", "node_modules", "dist", "build", "__pycache__", ".venv", ".remote"}
 ENV_DEFAULTS = {"CLAUDE_CONFIG_DIR": "~/.claude"}
 AGENTS = {
     "claude": (".claude/skills", "$CLAUDE_CONFIG_DIR/skills"),
@@ -37,7 +42,21 @@ ALIASES = {
     "remove": "unlink",
     "rm": "unlink",
 }
-ACTIONS = {"list", "find", "show", "agents", "link", "unlink", "use", "init"}
+ACTIONS = {"list", "find", "show", "agents", "link", "unlink", "use", "init", "sync"}
+
+
+@dataclass(frozen=True)
+class Pin:
+    name: str
+    repo: str
+    path: str
+    commit: str
+    tag: str | None
+
+    @property
+    def snapshot(self) -> Path:
+        key = hashlib.sha256(f"{self.repo}/{self.path}".encode()).hexdigest()[:20]
+        return REMOTE_ROOT / self.name / f"{self.commit}-{key}" / Path(self.path).name
 
 
 @dataclass
@@ -65,7 +84,12 @@ def expand(path: str) -> Path:
 
 
 def short_path(path: Path) -> str:
-    """Keep the old category/skill selectors as well as repo-qualified selectors."""
+    """Keep local selectors and hide the versioned storage path of managed skills."""
+    if path.is_relative_to(REMOTE_ROOT):
+        parts = path.relative_to(REMOTE_ROOT).parts
+        if len(parts) >= 3:
+            name, _, subtree, *relative = parts
+            return "/".join([name, *(relative or [subtree])])
     parts = path.parts
     for index in range(len(parts) - 2, -1, -1):
         if parts[index] == "skills":
@@ -179,6 +203,139 @@ def sources(values: list[str] | None, *, require_exists: bool = True) -> list[Pa
     return roots
 
 
+def tree_path(value: object) -> str:
+    if (
+        not isinstance(value, str)
+        or not value.isprintable()
+        or "\\" in value
+        or any(part.lower() in {"", ".", "..", ".git"} for part in value.split("/"))
+    ):
+        raise ValueError(f"invalid relative tree path: {value!r}")
+    return value
+
+
+def pins() -> list[Pin]:
+    manifest = SRC_ROOT / "sources.json"
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    if not isinstance(data, dict):
+        raise TypeError(f"expected an object in {manifest}")
+    result = []
+    for name, entry in data.items():
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or not isinstance(
+            entry, dict
+        ):
+            raise ValueError(f"invalid source entry in {manifest}: {name!r}")
+        repo, commit = entry.get("repo"), entry.get("commit")
+        if not isinstance(repo, str) or not re.fullmatch(
+            r"[\w.-]+/[\w.-]+", repo, re.ASCII
+        ):
+            raise ValueError(f"{name}: expected GitHub owner/repo")
+        if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
+            raise ValueError(f"{name}: expected a full commit SHA")
+        path = tree_path(entry.get("path"))
+        tag = tree_path(entry["tag"]) if "tag" in entry else None
+        result.append(Pin(name, tree_path(repo), path, commit.lower(), tag))
+    return result
+
+
+def github_get(repo: str, endpoint: str) -> dict:
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "dotfiles-skills"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = request.Request(
+        f"https://api.github.com/repos/{repo}/git/{endpoint}", headers=headers
+    )
+    try:
+        with request.urlopen(req, timeout=30) as response:
+            return json.load(response)
+    except error.HTTPError as exc:
+        hint = (
+            "; check access or rate limits (GH_TOKEN)" if exc.code in {403, 429} else ""
+        )
+        raise ValueError(
+            f"{repo}: GitHub HTTP {exc.code} for {endpoint}{hint}"
+        ) from exc
+
+
+def sync_pin(pin: Pin) -> str:
+    dest = pin.snapshot
+    if dest.is_dir():
+        return "cached"
+
+    def get(endpoint: str) -> dict:
+        return github_get(pin.repo, endpoint)
+
+    def entries(tree: str, *, recursive: bool = False) -> list[dict]:
+        data = get(f"trees/{tree}" + ("?recursive=1" if recursive else ""))
+        if data.get("truncated"):
+            raise ValueError(f"{pin.name}: GitHub truncated the tree listing")
+        return data["tree"]
+
+    if pin.tag is not None:
+        obj = get(f"ref/tags/{parse.quote(pin.tag)}")["object"]
+        while obj["type"] == "tag":
+            obj = get(f"tags/{obj['sha']}")["object"]
+        if obj["type"] != "commit" or obj["sha"] != pin.commit:
+            raise ValueError(
+                f"{pin.name}: tag {pin.tag} does not point to {pin.commit}"
+            )
+
+    tree = get(f"commits/{pin.commit}")["tree"]["sha"]
+    for part in pin.path.split("/"):
+        match = next(
+            (e for e in entries(tree) if e["path"] == part and e["mode"] == "040000"),
+            None,
+        )
+        if match is None:
+            raise ValueError(f"{pin.name}: no directory {pin.path!r} at {pin.commit}")
+        tree = match["sha"]
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".sync-", dir=dest.parent) as tmp:
+        stage = Path(tmp) / dest.name
+        stage.mkdir()
+        for entry in entries(tree, recursive=True):
+            file = stage / tree_path(entry["path"])
+            mode = entry["mode"]
+            if mode == "040000":
+                continue
+            if mode not in {"100644", "100755"}:
+                raise ValueError(
+                    f"{pin.name}: unsupported Git entry {entry['path']} ({mode})"
+                )
+            blob = get(f"blobs/{entry['sha']}")
+            if blob["encoding"] != "base64":
+                raise ValueError(
+                    f"{pin.name}: unsupported blob encoding for {entry['path']}"
+                )
+            content = base64.b64decode("".join(blob["content"].split()), validate=True)
+            if len(content) != entry["size"]:
+                raise ValueError(f"{pin.name}: incomplete download of {entry['path']}")
+            file.parent.mkdir(parents=True, exist_ok=True)
+            with file.open("xb") as stream:
+                stream.write(content)
+            if mode == "100755":
+                file.chmod(0o755)
+        if not discover([stage]):
+            raise ValueError(f"{pin.name}: no skills found in {pin.path!r}")
+        stage.rename(dest)
+    return "synced"
+
+
+def catalog_sources(values: list[str] | None) -> list[Path]:
+    roots = sources(values)
+    if values is None:
+        for pin in pins():
+            snapshot = pin.snapshot
+            if snapshot.is_dir():
+                roots.append(snapshot)
+    return roots
+
+
 def select(
     patterns: list[str], source_values: list[str] | None, *, full_depth: bool
 ) -> list[Path]:
@@ -196,11 +353,22 @@ def select(
             found = discover(paths, full_depth=full_depth)
         else:
             if catalog is None:
-                roots = sources(source_values)
+                roots = catalog_sources(source_values)
                 catalog = discover(roots, full_depth=full_depth)
             found = [path for path in catalog if matches(path, pattern, roots)]
         if not found:
-            raise ValueError(f"no skills match {pattern!r}")
+            hint = ""
+            if (
+                not explicit
+                and source_values is None
+                and any(
+                    fnmatch.fnmatchcase(pin.name, pattern.split("/")[0])
+                    and not pin.snapshot.is_dir()
+                    for pin in pins()
+                )
+            ):
+                hint = "; run 'skills sync' to download configured sources"
+            raise ValueError(f"no skills match {pattern!r}{hint}")
         selected.update(found)
     return sorted(selected)
 
@@ -486,7 +654,7 @@ def parse_cli(args: list[str]) -> CLI:
         prog="skills",
         allow_abbrev=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="Work with local skills; Git manages their sources. No dependencies or network calls.",
+        description="Work with local and pinned GitHub skills. Only sync uses the network.",
         epilog="""Commands:
   list, ls        List available skills (or --linked permanent links)
   find, search    Search directory paths and raw SKILL.md content
@@ -496,8 +664,11 @@ def parse_cli(args: list[str]) -> CLI:
   unlink, remove  Remove selected symlinks and restore backups
   use             Use skills for one session (--agent / -- <command>), or print a prompt
   init [dir]      Create dir/SKILL.md without overwriting an existing skill
+  sync            Download the GitHub subtrees pinned in skills/sources.json
 
 Examples:
+  skills sync
+  skills list 'plannotator/*'
   skills use 'engineering/*' -- pi --continue
   skills use --only code-review -- pi
   skills list --json
@@ -629,8 +800,8 @@ def validate_cli(
         canonical = aliases.get(option, option)
         if canonical in allowed and target_action not in allowed[canonical]:
             raise ValueError(f"{option} is not supported by {action}")
-    if action == "agents" and args.patterns:
-        raise ValueError("agents does not accept skill patterns")
+    if action in {"agents", "sync"} and args.patterns:
+        raise ValueError(f"{action} does not accept skill patterns")
     if action == "use":
         has_agent = command is not None or bool(args.agent)
         if args.dry_run and not has_agent:
@@ -661,7 +832,7 @@ def list_linked(args: CLI) -> None:
 
 def browse(action: str, args: CLI) -> None:
     if action == "find" or not args.patterns:
-        skills = discover(sources(args.source), full_depth=args.full_depth)
+        skills = discover(catalog_sources(args.source), full_depth=args.full_depth)
     else:
         skills = select(args.patterns, args.source, full_depth=args.full_depth)
     if action == "find":
@@ -727,7 +898,19 @@ def main() -> None:
     try:
         validate_cli(action, args, command, argv)
         args.agent = agent_names(args.agent)
-        if action == "init":
+        if action == "sync":
+            emit(
+                [
+                    {
+                        "source": pin.name,
+                        "action": sync_pin(pin),
+                        "path": str(pin.snapshot),
+                    }
+                    for pin in pins()
+                ],
+                as_json=args.json,
+            )
+        elif action == "init":
             init_skill(args)
         elif action == "agents":
             records = [
