@@ -122,6 +122,12 @@
       "groupName": "pi-coding-agent"
     },
     {
+      "matchPackageNames": [
+        "backnotprop/plannotator"
+      ],
+      "groupName": "plannotator"
+    },
+    {
       "matchFileNames": [
         "/^\\.gitmodules$/"
       ],
