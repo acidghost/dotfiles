@@ -74,6 +74,13 @@
     },
     {
       "matchDepNames": [
+        "backnotprop/plannotator",
+        "tmuxpack/tpack"
+      ],
+      "minimumReleaseAge": "3d"
+    },
+    {
+      "matchDepNames": [
         "@earendil-works/pi-coding-agent",
         "pi",
         "codex",
