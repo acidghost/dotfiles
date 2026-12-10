@@ -73,7 +73,7 @@
       "extractVersion": "^rust-v(?<version>.+)"
     },
     {
-      "matchDepNames": [
+      "matchPackageNames": [
         "backnotprop/plannotator",
         "tmuxpack/tpack"
       ],
