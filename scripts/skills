@@ -13,9 +13,12 @@ import re
 import shlex
 import sys
 import tempfile
+import urllib.parse
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from urllib import error, parse, request
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SRC_ROOT = (
@@ -35,14 +38,6 @@ AGENTS = {
     "codex": (".agents/skills", "~/.agents/skills"),
     "pi": (".agents/skills", "~/.agents/skills"),
 }
-ALIASES = {
-    "ls": "list",
-    "search": "find",
-    "add": "link",
-    "remove": "unlink",
-    "rm": "unlink",
-}
-ACTIONS = {"list", "find", "show", "agents", "link", "unlink", "use", "init", "sync"}
 
 
 @dataclass(frozen=True)
@@ -59,27 +54,9 @@ class Pin:
         return REMOTE_ROOT / self.name / f"{self.commit}-{key}" / Path(self.path).name
 
 
-@dataclass
-class CLI:
-    patterns: list[str]
-    source: list[str] | None
-    agent: list[str] | None
-    project: bool
-    dest: str | None
-    linked: bool
-    full_depth: bool
-    interactive: bool
-    only: bool
-    prompt: bool
-    force: bool
-    dry_run: bool
-    json: bool
-    description: str | None
-
-
 def expand(path: str) -> Path:
     for name, default in ENV_DEFAULTS.items():
-        path = path.replace(f"${name}", os.environ.get(name, "").strip() or default)
+        path = path.replace(f"${name}", os.environ.get(name, default).strip())
     return Path(os.path.expandvars(path)).expanduser().absolute()
 
 
@@ -220,24 +197,31 @@ def pins() -> list[Pin]:
         data = json.loads(manifest.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return []
+
     if not isinstance(data, dict):
         raise TypeError(f"expected an object in {manifest}")
+
     result = []
     for name, entry in data.items():
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or not isinstance(
             entry, dict
         ):
             raise ValueError(f"invalid source entry in {manifest}: {name!r}")
-        repo, commit = entry.get("repo"), entry.get("commit")
+
+        repo = entry.get("repo")
         if not isinstance(repo, str) or not re.fullmatch(
             r"[\w.-]+/[\w.-]+", repo, re.ASCII
         ):
             raise ValueError(f"{name}: expected GitHub owner/repo")
+
+        commit = entry.get("commit")
         if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
             raise ValueError(f"{name}: expected a full commit SHA")
+
         path = tree_path(entry.get("path"))
         tag = tree_path(entry["tag"]) if "tag" in entry else None
         result.append(Pin(name, tree_path(repo), path, commit.lower(), tag))
+
     return result
 
 
@@ -246,18 +230,22 @@ def github_get(repo: str, endpoint: str) -> dict:
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    req = request.Request(
+
+    req = Request(
         f"https://api.github.com/repos/{repo}/git/{endpoint}", headers=headers
     )
+
     try:
-        with request.urlopen(req, timeout=30) as response:
+        with urlopen(req, timeout=30) as response:
             return json.load(response)
-    except error.HTTPError as exc:
-        hint = (
-            "; check access or rate limits (GH_TOKEN)" if exc.code in {403, 429} else ""
-        )
+    except HTTPError as exc:
         raise ValueError(
-            f"{repo}: GitHub HTTP {exc.code} for {endpoint}{hint}"
+            f"{repo}: GitHub HTTP {exc.code} for {endpoint}"
+            + (
+                "; check access or rate limits (GH_TOKEN)"
+                if exc.code in {403, 429}
+                else ""
+            )
         ) from exc
 
 
@@ -276,7 +264,7 @@ def sync_pin(pin: Pin) -> str:
         return data["tree"]
 
     if pin.tag is not None:
-        obj = get(f"ref/tags/{parse.quote(pin.tag)}")["object"]
+        obj = get(f"ref/tags/{urllib.parse.quote(pin.tag)}")["object"]
         while obj["type"] == "tag":
             obj = get(f"tags/{obj['sha']}")["object"]
         if obj["type"] != "commit" or obj["sha"] != pin.commit:
@@ -400,46 +388,43 @@ def interactive(skills: list[Path]) -> list[Path]:
 
 
 def agent_names(values: list[str] | None) -> list[str]:
-    names: list[str] = []
+    names: set[str] = set()
     for value in values or []:
         for name in value.split(","):
             normalized = "claude" if name == "claude-code" else name
-            if normalized not in names:
-                names.append(normalized)
+            names.add(normalized)
     if "*" in names:
         return sorted(AGENTS)
-    unknown = set(names) - AGENTS.keys()
+    unknown = names - AGENTS.keys()
     if unknown:
         raise ValueError(
             f"unknown agents: {', '.join(sorted(unknown))}; see 'skills agents'"
         )
-    return names
+    return sorted(names)
 
 
-def destinations(args: CLI) -> list[Path]:
+def destinations(args: argparse.Namespace) -> list[Path]:
+    names = agent_names(args.agent)
     if args.dest:
-        if args.agent or args.project:
-            raise ValueError("--dest cannot be combined with --agent or --project")
+        if names or args.project:
+            args.usage_error("--dest cannot be combined with --agent or --project")
         return [expand(args.dest)]
-    names = args.agent or []
+
     if not names:
-        return [
-            Path.cwd() / ".agents/skills"
-            if args.project
-            else expand(
-                os.environ.get(
-                    "SKILLS_DEST",
-                    os.environ.get("WITH_SKILLS_DEST", "~/.agents/skills"),
-                )
-            )
-        ]
-    result = []
+        if args.project:
+            return [Path.cwd() / ".agents/skills"]
+        default_dest = os.environ.get(
+            "SKILLS_DEST", os.environ.get("WITH_SKILLS_DEST", "~/.agents/skills")
+        )
+        return [expand(default_dest)]
+
+    targets = []
     for name in names:
         project, home = AGENTS[name]
-        dest = Path.cwd() / project if args.project else expand(home)
-        if all(dest.resolve() != existing.resolve() for existing in result):
-            result.append(dest)
-    return result
+        target = Path.cwd() / project if args.project else expand(home)
+        if all(target.resolve() != existing.resolve() for existing in targets):
+            targets.append(target)
+    return targets
 
 
 def emit(records: list[dict], *, as_json: bool) -> None:
@@ -450,89 +435,79 @@ def emit(records: list[dict], *, as_json: bool) -> None:
             print("\t".join(str(value) for value in record.values()))
 
 
-def link(
-    skills: list[Path],
-    targets: list[Path],
-    *,
-    force: bool,
-    dry_run: bool,
-    as_json: bool,
-) -> None:
-    unique_names(skills)
-    changes = []
-    # Preflight every destination before changing any of them.
-    for target in targets:
-        for skill in skills:
-            dest = target / skill.name
-            backup = dest.with_name(f".{dest.name}.bak")
-            if dest.is_symlink() and dest.resolve() == skill:
-                changes.append((skill, dest, backup, "unchanged"))
-                continue
-            if (
-                dest == skill
-                or dest.resolve().is_relative_to(skill)
-                or skill.is_relative_to(dest.resolve())
-            ):
-                raise ValueError(f"source and destination overlap: {dest}")
-            exists = os.path.lexists(dest)
-            if exists and not force:
-                raise FileExistsError(
-                    f"destination exists: {dest}; use --force to back it up"
-                )
-            if os.path.lexists(backup):
-                raise FileExistsError(f"backup already exists: {backup}")
-            changes.append((skill, dest, backup, "replace" if exists else "link"))
-    records = []
-    for skill, dest, backup, action in changes:
-        if not dry_run and action != "unchanged":
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            backed_up = action == "replace"
-            if backed_up:
-                dest.rename(backup)
-            try:
-                dest.symlink_to(skill, target_is_directory=True)
-            except OSError:
-                if backed_up:
-                    backup.rename(dest)
-                raise
-        records.append(
-            {
-                "action": action,
-                "path": str(dest),
-                "source": str(skill),
-                "dry_run": dry_run,
-            }
-        )
-    emit(records, as_json=as_json)
+@dataclass(frozen=True)
+class LinkChange:
+    skill: Path
+    dest: Path
+    backup: Path
+    action: str
+
+
+def plan_link(skill: Path, dest: Path, *, force: bool) -> LinkChange:
+    backup = dest.with_name(f".{dest.name}.bak")
+    resolved_dest = dest.resolve()
+    if dest.is_symlink() and resolved_dest == skill:
+        return LinkChange(skill, dest, backup, "unchanged")
+
+    if (
+        dest == skill
+        or resolved_dest.is_relative_to(skill)
+        or skill.is_relative_to(resolved_dest)
+    ):
+        raise ValueError(f"source and destination overlap: {dest}")
+
+    exists = os.path.lexists(dest)
+    if exists and not force:
+        raise FileExistsError(f"destination exists: {dest}; use --force to back it up")
+    if os.path.lexists(backup):
+        raise FileExistsError(f"backup already exists: {backup}")
+
+    action = "replace" if exists else "link"
+    return LinkChange(skill, dest, backup, action)
+
+
+def apply_link(change: LinkChange) -> None:
+    if change.action == "unchanged":
+        return
+
+    change.dest.parent.mkdir(parents=True, exist_ok=True)
+    backed_up = change.action == "replace"
+    if backed_up:
+        change.dest.rename(change.backup)
+
+    try:
+        change.dest.symlink_to(change.skill, target_is_directory=True)
+    except OSError:
+        if backed_up:
+            change.backup.rename(change.dest)
+        raise
 
 
 def linked(targets: list[Path]) -> list[dict]:
     records = []
     for target in targets:
-        if target.is_dir():
-            for path in sorted(target.iterdir()):
-                if not path.name.startswith(".") and path.is_symlink():
-                    records.append(
-                        {
-                            "name": path.name,
-                            "path": str(path),
-                            "source": str(path.resolve()),
-                            "broken": not path.exists(),
-                            "valid": (path / "SKILL.md").is_file(),
-                        }
-                    )
+        if not target.is_dir():
+            continue
+
+        for path in sorted(target.iterdir()):
+            if path.name.startswith(".") or not path.is_symlink():
+                continue
+
+            records.append(
+                {
+                    "name": path.name,
+                    "path": str(path),
+                    "source": str(path.resolve()),
+                    "broken": not path.exists(),
+                    "valid": (path / "SKILL.md").is_file(),
+                }
+            )
     return records
 
 
-def unlink(
-    patterns: list[str],
-    targets: list[Path],
-    roots: list[Path],
-    *,
-    dry_run: bool,
-    as_json: bool,
-) -> None:
-    records = linked(targets)
+def select_links(
+    records: list[dict], patterns: list[str], roots: list[Path]
+) -> list[dict]:
     selected = []
     for pattern in patterns:
         found = [
@@ -549,19 +524,17 @@ def unlink(
         for record in found:
             if record not in selected:
                 selected.append(record)
-    for record in selected:
-        path = Path(record["path"])
-        backup = path.with_name(f".{path.name}.bak")
-        restore_backup = os.path.lexists(backup)
-        if not dry_run:
-            # Check that another process has not replaced the link since selection.
-            if not path.is_symlink() or str(path.resolve()) != record["source"]:
-                raise ValueError(f"link changed during removal: {path}")
-            path.unlink()
-            if os.path.lexists(backup):
-                backup.rename(path)
-        record.update(action="unlink", restore_backup=restore_backup, dry_run=dry_run)
-    emit(selected, as_json=as_json)
+    return selected
+
+
+def remove_link(path: Path, backup: Path, *, expected_source: str) -> None:
+    # Check that another process has not replaced the link since selection.
+    if not path.is_symlink() or str(path.resolve()) != expected_source:
+        raise ValueError(f"link changed during removal: {path}")
+
+    path.unlink()
+    if os.path.lexists(backup):
+        backup.rename(path)
 
 
 def build_prompt(skills: list[Path]) -> str:
@@ -580,13 +553,6 @@ def build_command(
     skills: list[Path], command: list[str], *, inject_prompt: bool, only: bool
 ) -> list[str]:
     agent = Path(command[0]).name
-    if agent not in AGENTS:
-        raise ValueError(
-            f"unsupported launcher {command[0]!r}; use pi, claude or codex, "
-            "or generate a prompt with 'skills use'"
-        )
-    if only and (agent != "pi" or inject_prompt):
-        raise ValueError("--only is supported only for Pi's native skill loading")
     if agent == "pi" and not inject_prompt:
         flags = ["--no-skills"] if only else []
         for skill in skills:
@@ -621,205 +587,120 @@ def launch(command: list[str], *, dry_run: bool, as_json: bool) -> None:
         raise
 
 
-def init_skill(args: CLI) -> None:
-    if len(args.patterns) > 1:
-        raise ValueError("init accepts one directory")
-    directory = Path(args.patterns[0] if args.patterns else ".").expanduser().absolute()
-    name = directory.name
-    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:
-        raise ValueError(
-            "skill directory name must use lowercase letters, digits and single hyphens (max 64)"
-        )
-    path = directory / "SKILL.md"
-    if os.path.lexists(path):
-        raise FileExistsError(f"skill already exists: {path}")
-    # JSON string quoting is also valid YAML; no YAML dependency is needed to write a template.
-    description = (
-        args.description or "Describe the task this skill handles and when to use it."
-    )
-    content = (
-        f"---\nname: {name}\ndescription: {json.dumps(description)}\n---\n\n"
-        f"# {name}\n\n"
-        "1. Describe the first action and its completion criterion.\n"
-    )
-    if not args.dry_run:
-        directory.mkdir(parents=True, exist_ok=True)
-        with path.open("x", encoding="utf-8") as file:
-            file.write(content)
-    emit([{"path": str(path), "dry_run": args.dry_run}], as_json=args.json)
+def requested_skills(args: argparse.Namespace) -> list[Path]:
+    if args.patterns:
+        skills = select(args.patterns, args.source, full_depth=args.full_depth)
+    else:
+        skills = discover(catalog_sources(args.source), full_depth=args.full_depth)
+    return interactive(skills) if args.interactive else skills
 
 
-def parse_cli(args: list[str]) -> CLI:
-    parser = argparse.ArgumentParser(
-        prog="skills",
-        allow_abbrev=False,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="Work with local and pinned GitHub skills. Only sync uses the network.",
-        epilog="""Commands:
-  list, ls        List available skills (or --linked permanent links)
-  find, search    Search directory paths and raw SKILL.md content
-  show            Print selected SKILL.md files and their source paths
-  agents          List known agents and their skill directories
-  link, add       Permanently link selected skills (global by default)
-  unlink, remove  Remove selected symlinks and restore backups
-  use             Use skills for one session (--agent / -- <command>), or print a prompt
-  init [dir]      Create dir/SKILL.md without overwriting an existing skill
-  sync            Download the GitHub subtrees pinned in skills/sources.json
+def skill_record(skill: Path) -> dict:
+    return {"name": skill.name, "selector": short_path(skill), "path": str(skill)}
 
-Examples:
-  skills sync
-  skills list 'plannotator/*'
-  skills use 'engineering/*' -- pi --continue
-  skills use --only code-review -- pi
-  skills list --json
-  skills find 'code review' --interactive
-  skills link code-review -a claude -a pi --project
-  skills unlink code-review
-  skills use code-review -a codex
-  skills init my-skill --description 'Review X when Y'
 
-Selectors match directory names, category/skill paths, and repo-qualified paths.
-Explicit ./paths, ~/paths and absolute globs also work, including external repos.
-Only directories containing SKILL.md are skills; YAML metadata is left to agents.
-Pi use loads native --skill paths; --prompt forces prompt injection.
-Claude/Codex use prompt injection. Without an agent, use prints a prompt.
-Nothing is temporarily installed. SKILLS_SRC and SKILLS_DEST set defaults.
-""",
+def add_catalog_options(parser: argparse.ArgumentParser) -> None:
+    add_source_option(parser)
+    parser.add_argument(
+        "--full-depth", action="store_true", help="include nested skills"
     )
     parser.add_argument(
-        "patterns", nargs="*", help="skill patterns (find: literal search terms)"
+        "-i", "--interactive", action="store_true", help="select by number"
     )
+
+
+def add_source_option(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--source",
         action="append",
-        help="local source directory/glob; replaces default (repeatable)",
+        metavar="DIR_OR_GLOB",
+        help="replace the default catalog with local source(s); repeatable",
     )
-    parser.add_argument(
-        "-a",
-        "--agent",
-        action="append",
-        help="agent name; repeat or comma-separate; '*' for all link targets",
-    )
+
+
+def add_agent_option(parser: argparse.ArgumentParser, help_text: str) -> None:
+    parser.add_argument("-a", "--agent", action="append", help=help_text)
+
+
+def add_target_options(parser: argparse.ArgumentParser) -> None:
+    add_agent_option(parser, "agent name(s); repeat or comma-separate; '*' for all")
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument(
-        "-p",
-        "--project",
-        action="store_true",
-        help="link/list in current project instead of home",
+        "-p", "--project", action="store_true", help="use project skills"
     )
     scope.add_argument(
         "-g",
         "--global",
         dest="project",
         action="store_false",
-        help="use home skill directories (default)",
+        help="use home skills (default)",
     )
-    parser.add_argument(
-        "--dest", help="explicit link directory (overrides SKILLS_DEST)"
-    )
-    parser.add_argument(
-        "--linked",
-        "--installed",
-        action="store_true",
-        help="list permanent symlinks, including broken links",
-    )
-    parser.add_argument(
-        "--full-depth",
-        action="store_true",
-        help="also discover skills nested inside other skills",
-    )
-    parser.add_argument(
-        "-i",
-        "--interactive",
-        action="store_true",
-        help="select skills by number in a terminal",
-    )
-    parser.add_argument(
-        "--only",
-        action="store_true",
-        help="disable other discovered/configured skills for Pi use",
-    )
-    parser.add_argument(
-        "--prompt",
-        action="store_true",
-        help="use: inject full skill instructions, including with Pi",
-    )
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="back up existing destinations as .name.bak before linking",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="show changes or launch command without executing",
-    )
-    parser.add_argument("--json", action="store_true", help="machine-readable output")
-    parser.add_argument("--description", help="description for init")
-    return CLI(**vars(parser.parse_intermixed_args(args)))
+    parser.set_defaults(project=None)
+    parser.add_argument("--dest", help="explicit destination directory")
 
 
-def validate_cli(
-    action: str, args: CLI, command: list[str] | None, argv: list[str]
-) -> None:
-    if command == []:
-        raise ValueError("no command specified after --")
-    if command is not None and action != "use":
-        raise ValueError("temporary use requires 'skills use <patterns> -- <agent>'")
-    if args.linked and action != "list":
-        raise ValueError("--linked requires list")
-    target_action = "list-linked" if action == "list" and args.linked else action
-    link_actions = {"link", "unlink", "list-linked"}
-    catalog_actions = {"list", "find", "show", "link", "use"}
-    allowed = {
-        "--source": catalog_actions | {"unlink", "list-linked"},
-        "--agent": link_actions | {"use"},
-        "--scope": link_actions,
-        "--dest": link_actions,
-        "--full-depth": catalog_actions,
-        "--interactive": catalog_actions,
-        "--only": {"use"},
-        "--prompt": {"use"},
-        "--force": {"link"},
-        "--dry-run": {"link", "unlink", "use", "init"},
-        "--description": {"init"},
-    }
-    aliases = {
-        "-a": "--agent",
-        "-p": "--scope",
-        "-g": "--scope",
-        "--project": "--scope",
-        "--global": "--scope",
-        "-i": "--interactive",
-    }
-    for token in argv:
-        option = token.partition("=")[0]
-        # argparse accepts attached short values such as -api and -aclaude.
-        if token.startswith("-a") and not token.startswith("--"):
-            option = "-a"
-        canonical = aliases.get(option, option)
-        if canonical in allowed and target_action not in allowed[canonical]:
-            raise ValueError(f"{option} is not supported by {action}")
-    if action in {"agents", "sync"} and args.patterns:
-        raise ValueError(f"{action} does not accept skill patterns")
-    if action == "use":
-        has_agent = command is not None or bool(args.agent)
-        if args.dry_run and not has_agent:
-            raise ValueError("--dry-run requires an agent to launch")
-        if args.json and has_agent and not args.dry_run:
-            raise ValueError("--json with an agent requires --dry-run")
+def add_dry_run(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--dry-run", action="store_true", help="preview without executing"
+    )
 
 
-def list_linked(args: CLI) -> None:
-    records = linked(destinations(args))
-    roots = sources(args.source, require_exists=False)
-    if args.patterns:
+class Command(ABC):
+    name: str
+    summary: str
+    aliases: tuple[str, ...] = ()
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        """Add command-specific arguments, if any."""
+
+    @abstractmethod
+    def run(self, args: argparse.Namespace) -> None:
+        """Execute with parsed arguments."""
+
+
+class ListCommand(Command):
+    name = "list"
+    summary = "List catalog skills or permanent links"
+    aliases = ("ls",)
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument(
+            "patterns", nargs="*", help="skill names, paths, or globs (default: all)"
+        )
+        parser.add_argument(
+            "--linked", "--installed", action="store_true", help="list permanent links"
+        )
+        add_catalog_options(parser)
+        add_target_options(parser)
+
+    def run(self, args: argparse.Namespace) -> None:
+        if args.linked:
+            if args.full_depth or args.interactive:
+                args.usage_error(
+                    "--full-depth and --interactive require catalog listing"
+                )
+            emit(self._linked_records(args), as_json=args.json)
+            return
+
+        if args.agent is not None or args.project is not None or args.dest is not None:
+            args.usage_error("--agent, --project, --global and --dest require --linked")
+
+        skills = requested_skills(args)
+        emit([skill_record(skill) for skill in skills], as_json=args.json)
+
+    def _linked_records(self, args: argparse.Namespace) -> list[dict]:
+        records = linked(destinations(args))
+        roots = sources(args.source, require_exists=False)
+        if not args.patterns:
+            return records
+
         for pattern in args.patterns:
             if not any(
                 matches(Path(record["source"]), pattern, roots) for record in records
             ):
                 raise ValueError(f"no linked skills match {pattern!r}")
-        records = [
+
+        return [
             record
             for record in records
             if any(
@@ -827,134 +708,327 @@ def list_linked(args: CLI) -> None:
                 for pattern in args.patterns
             )
         ]
-    emit(records, as_json=args.json)
 
 
-def browse(action: str, args: CLI) -> None:
-    if action == "find" or not args.patterns:
+class FindCommand(Command):
+    name = "find"
+    summary = "Search paths and SKILL.md text"
+    aliases = ("search",)
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("terms", nargs="*", help="case-insensitive search terms")
+        add_catalog_options(parser)
+
+    def run(self, args: argparse.Namespace) -> None:
+        terms = [term.casefold() for term in args.terms]
         skills = discover(catalog_sources(args.source), full_depth=args.full_depth)
-    else:
-        skills = select(args.patterns, args.source, full_depth=args.full_depth)
-    if action == "find":
-        terms = [term.casefold() for term in args.patterns]
-        matched = []
+
+        matched_skills = []
         for skill in skills:
             content = (skill / "SKILL.md").read_text(encoding="utf-8")
             searchable = f"{skill}\n{content}".casefold()
             if all(term in searchable for term in terms):
-                matched.append(skill)
-        skills = matched
-    if args.interactive:
-        skills = interactive(skills)
-    records = []
-    for skill in skills:
-        record = {"name": skill.name, "selector": short_path(skill), "path": str(skill)}
-        if action == "show":
-            content = (skill / "SKILL.md").read_text(encoding="utf-8")
-            if args.json:
-                record["content"] = content
-            else:
-                print(f"# {skill / 'SKILL.md'}\n\n{content}")
-        records.append(record)
-    if action != "show" or args.json:
+                matched_skills.append(skill)
+
+        if args.interactive:
+            matched_skills = interactive(matched_skills)
+        emit([skill_record(skill) for skill in matched_skills], as_json=args.json)
+
+
+class ShowCommand(Command):
+    name = "show"
+    summary = "Print SKILL.md files"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("patterns", nargs="*")
+        add_catalog_options(parser)
+
+    def run(self, args: argparse.Namespace) -> None:
+        skills = requested_skills(args)
+        records = []
+        for skill in skills:
+            path = skill / "SKILL.md"
+            content = path.read_text(encoding="utf-8")
+            if not args.json:
+                print(f"# {path}\n\n{content}")
+                continue
+            records.append(dict(skill_record(skill), content=content))
+
+        if args.json:
+            emit(records, as_json=True)
+
+
+class AgentsCommand(Command):
+    name = "agents"
+    summary = "List known agents and their skill directories"
+
+    def run(self, args: argparse.Namespace) -> None:
+        records = [
+            {
+                "name": name,
+                "project": project,
+                "global": str(expand(home)),
+                "launch": "native" if name == "pi" else "prompt",
+            }
+            for name, (project, home) in sorted(AGENTS.items())
+        ]
         emit(records, as_json=args.json)
 
 
-def use(skills: list[Path], args: CLI, command: list[str] | None) -> None:
-    names = args.agent or []
-    if command is not None and names:
-        raise ValueError("use either --agent or -- <command>, not both")
-    if command is None and names:
-        if len(names) != 1:
-            raise ValueError("launch requires one supported agent: pi, claude, codex")
-        command = [names[0]]
-    if command is None:
-        if args.only:
-            raise ValueError(
-                "--only requires a Pi launch: skills use --only <patterns> -- pi"
-            )
-        prompt_text = build_prompt(skills)
-        print(
-            json.dumps({"prompt": prompt_text}) if args.json else prompt_text,
-            end="\n" if args.json else "",
+class SyncCommand(Command):
+    name = "sync"
+    summary = "Download configured pinned source trees"
+
+    def run(self, args: argparse.Namespace) -> None:
+        records = [
+            {"source": pin.name, "action": sync_pin(pin), "path": str(pin.snapshot)}
+            for pin in pins()
+        ]
+        emit(records, as_json=args.json)
+
+
+class LinkCommand(Command):
+    name = "link"
+    summary = "Permanently link selected skills"
+    aliases = ("add",)
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("patterns", nargs="+")
+        add_catalog_options(parser)
+        add_target_options(parser)
+        add_dry_run(parser)
+        parser.add_argument(
+            "--force", action="store_true", help="back up existing destinations"
         )
-        return
-    unique_names(skills)
-    command = build_command(skills, command, inject_prompt=args.prompt, only=args.only)
-    launch(command, dry_run=args.dry_run, as_json=args.json)
+
+    def run(self, args: argparse.Namespace) -> None:
+        targets = destinations(args)
+        skills = requested_skills(args)
+        unique_names(skills)
+
+        # Preflight every destination before making any changes.
+        changes = [
+            plan_link(skill, target / skill.name, force=args.force)
+            for target in targets
+            for skill in skills
+        ]
+
+        if not args.dry_run:
+            for change in changes:
+                apply_link(change)
+
+        records = [
+            {
+                "action": change.action,
+                "path": str(change.dest),
+                "source": str(change.skill),
+                "dry_run": args.dry_run,
+            }
+            for change in changes
+        ]
+        emit(records, as_json=args.json)
+
+
+class UnlinkCommand(Command):
+    name = "unlink"
+    summary = "Remove selected skill links"
+    aliases = ("remove", "rm")
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("patterns", nargs="+")
+        add_source_option(parser)
+        add_target_options(parser)
+        add_dry_run(parser)
+
+    def run(self, args: argparse.Namespace) -> None:
+        targets = destinations(args)
+        roots = sources(args.source, require_exists=False)
+        selected = select_links(linked(targets), args.patterns, roots)
+
+        for record in selected:
+            path = Path(record["path"])
+            backup = path.with_name(f".{path.name}.bak")
+            restore_backup = os.path.lexists(backup)
+            if not args.dry_run:
+                remove_link(path, backup, expected_source=record["source"])
+
+            record.update(
+                action="unlink", restore_backup=restore_backup, dry_run=args.dry_run
+            )
+
+        emit(selected, as_json=args.json)
+
+
+class UseCommand(Command):
+    name = "use"
+    summary = "Print a skill prompt or launch an agent"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.epilog = (
+            "Pass agent arguments after --, e.g. skills use review -- pi --continue."
+        )
+        parser.add_argument("patterns", nargs="+")
+        add_catalog_options(parser)
+        add_agent_option(parser, "launch one agent by name (pi, claude or codex)")
+        add_dry_run(parser)
+        parser.add_argument(
+            "--only", action="store_true", help="disable other skills in Pi"
+        )
+        parser.add_argument(
+            "--prompt", action="store_true", help="inject skill instructions even in Pi"
+        )
+
+    def run(self, args: argparse.Namespace) -> None:
+        names = agent_names(args.agent)
+        if args.agent_argv is not None and names:
+            args.usage_error("use either --agent or -- <command>, not both")
+        if len(names) > 1:
+            args.usage_error("launch requires one supported agent: pi, claude, codex")
+
+        command = [names[0]] if names else args.agent_argv
+        if command is None:
+            if args.dry_run:
+                args.usage_error("--dry-run requires an agent to launch")
+            if args.only:
+                args.usage_error("--only requires a Pi launch")
+
+            prompt = build_prompt(requested_skills(args))
+            print(
+                json.dumps({"prompt": prompt}) if args.json else prompt,
+                end="\n" if args.json else "",
+            )
+            return
+
+        if args.json and not args.dry_run:
+            args.usage_error("--json with an agent requires --dry-run")
+
+        agent = Path(command[0]).name
+        if agent not in AGENTS:
+            args.usage_error(
+                f"unsupported launcher {command[0]!r}; use pi, claude or codex, "
+                "or generate a prompt with 'skills use'"
+            )
+        if args.only and (agent != "pi" or args.prompt):
+            args.usage_error("--only is supported only for Pi's native skill loading")
+
+        skills = requested_skills(args)
+        unique_names(skills)
+        argv = build_command(skills, command, inject_prompt=args.prompt, only=args.only)
+        launch(argv, dry_run=args.dry_run, as_json=args.json)
+
+
+class InitCommand(Command):
+    name = "init"
+    summary = "Create a SKILL.md without overwriting"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("directory", nargs="?", default=".")
+        parser.add_argument("--description", help="skill frontmatter description")
+        add_dry_run(parser)
+
+    def run(self, args: argparse.Namespace) -> None:
+        directory = Path(args.directory).expanduser().absolute()
+        name = directory.name
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:
+            raise ValueError(
+                "skill directory name must use lowercase letters, digits and single hyphens (max 64)"
+            )
+
+        path = directory / "SKILL.md"
+        if os.path.lexists(path):
+            raise FileExistsError(f"skill already exists: {path}")
+
+        description = (
+            args.description
+            or "Describe the task this skill handles and when to use it."
+        )
+        # JSON string quoting is also valid YAML.
+        content = (
+            f"---\nname: {name}\ndescription: {json.dumps(description)}\n---\n\n"
+            f"# {name}\n\n"
+            "1. Describe the first action and its completion criterion.\n"
+        )
+
+        if not args.dry_run:
+            directory.mkdir(parents=True, exist_ok=True)
+            with path.open("x", encoding="utf-8") as file:
+                file.write(content)
+
+        emit([{"path": str(path), "dry_run": args.dry_run}], as_json=args.json)
+
+
+def build_cli() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentParser]]:
+    root = argparse.ArgumentParser(
+        prog="skills",
+        allow_abbrev=False,
+        description="Work with local and pinned GitHub skills. Only sync uses the network.",
+        epilog="Without a command, list the catalog. Run skills COMMAND --help for options.",
+    )
+    subparsers = root.add_subparsers(title="commands", metavar="COMMAND")
+
+    commands = (
+        ListCommand(),
+        FindCommand(),
+        ShowCommand(),
+        AgentsCommand(),
+        SyncCommand(),
+        LinkCommand(),
+        UnlinkCommand(),
+        UseCommand(),
+        InitCommand(),
+    )
+    command_parsers = {}
+    for command in commands:
+        parser = subparsers.add_parser(
+            command.name,
+            aliases=command.aliases,
+            help=command.summary,
+            description=command.summary,
+            allow_abbrev=False,
+        )
+        parser.set_defaults(handler=command.run, usage_error=parser.error)
+        parser.add_argument(
+            "--json", action="store_true", help="machine-readable output"
+        )
+        command.add_arguments(parser)
+
+        for spelling in (command.name, *command.aliases):
+            command_parsers[spelling] = parser
+
+    return root, command_parsers
+
+
+def parse_cli(argv: list[str]) -> argparse.Namespace:
+    root, command_parsers = build_cli()
+    if argv and argv[0] in {"-h", "--help"}:
+        return root.parse_args(argv)
+
+    # Keep implicit `list` and mixed options/positionals. The root subparser
+    # action itself cannot be used with parse_intermixed_args().
+    command_name = "list"
+    if argv and argv[0] in command_parsers:
+        command_name, *argv = argv
+    parser = command_parsers[command_name]
+
+    agent_argv = None
+    if "--" in argv:
+        separator = argv.index("--")
+        argv, agent_argv = argv[:separator], argv[separator + 1 :]
+        if command_name != "use":
+            parser.error("only 'skills use' accepts an agent command after --")
+        if not agent_argv:
+            parser.error("missing agent command after --")
+
+    args = parser.parse_intermixed_args(argv)
+    args.agent_argv = agent_argv
+    return args
 
 
 def main() -> None:
-    argv = sys.argv[1:]
-    command = None
-    if "--" in argv:
-        sep = argv.index("--")
-        argv, command = argv[:sep], argv[sep + 1 :]
-    action = "list"
-    if argv and ALIASES.get(argv[0], argv[0]) in ACTIONS:
-        action = ALIASES.get(argv[0], argv[0])
-        argv = argv[1:]
-    args = parse_cli(argv)
+    args = parse_cli(sys.argv[1:])
+
     try:
-        validate_cli(action, args, command, argv)
-        args.agent = agent_names(args.agent)
-        if action == "sync":
-            emit(
-                [
-                    {
-                        "source": pin.name,
-                        "action": sync_pin(pin),
-                        "path": str(pin.snapshot),
-                    }
-                    for pin in pins()
-                ],
-                as_json=args.json,
-            )
-        elif action == "init":
-            init_skill(args)
-        elif action == "agents":
-            records = [
-                {
-                    "name": name,
-                    "project": project,
-                    "global": str(expand(home)),
-                    "launch": "native" if name == "pi" else "prompt",
-                }
-                for name, (project, home) in sorted(AGENTS.items())
-            ]
-            emit(records, as_json=args.json)
-        elif action == "unlink":
-            if not args.patterns:
-                raise ValueError("specify skills to unlink (use '*' for all)")
-            unlink(
-                args.patterns,
-                destinations(args),
-                sources(args.source, require_exists=False),
-                dry_run=args.dry_run,
-                as_json=args.json,
-            )
-        elif action == "list" and args.linked:
-            list_linked(args)
-        elif action in {"list", "find", "show"}:
-            browse(action, args)
-        else:
-            if not args.patterns:
-                raise ValueError(
-                    "specify skills (use '*' for all, or 'list' to browse)"
-                )
-            skills = select(args.patterns, args.source, full_depth=args.full_depth)
-            if args.interactive:
-                skills = interactive(skills)
-            if action == "link":
-                link(
-                    skills,
-                    destinations(args),
-                    force=args.force,
-                    dry_run=args.dry_run,
-                    as_json=args.json,
-                )
-            elif action == "use":
-                use(skills, args, command)
+        args.handler(args)
     except (OSError, ValueError, TypeError) as error:
         print(f"error: {error}", file=sys.stderr)
         sys.exit(1)
