@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Discover, sync, link, and launch skills (stdlib only)."""
 
+from __future__ import annotations
+
 import argparse
 import base64
 import errno
@@ -15,8 +17,10 @@ import sys
 import tempfile
 import urllib.parse
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
+from typing import Generic, NoReturn, TypeVar
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -403,7 +407,7 @@ def agent_names(values: list[str] | None) -> list[str]:
     return sorted(names)
 
 
-def destinations(args: argparse.Namespace) -> list[Path]:
+def destinations(args: ListCmd.Args | LinkCmd.Args | UnlinkCmd.Args) -> list[Path]:
     names = agent_names(args.agent)
     if args.dest:
         if names or args.project:
@@ -587,7 +591,9 @@ def launch(command: list[str], *, dry_run: bool, as_json: bool) -> None:
         raise
 
 
-def requested_skills(args: argparse.Namespace) -> list[Path]:
+def requested_skills(
+    args: ListCmd.Args | ShowCmd.Args | LinkCmd.Args | UseCmd.Args,
+) -> list[Path]:
     if args.patterns:
         skills = select(args.patterns, args.source, full_depth=args.full_depth)
     else:
@@ -645,23 +651,58 @@ def add_dry_run(parser: argparse.ArgumentParser) -> None:
     )
 
 
-class Command(ABC):
+ArgsT = TypeVar("ArgsT")
+UsageErrorHandler = Callable[[str], NoReturn]
+
+
+def from_namespace(model: type[ArgsT], raw: argparse.Namespace) -> ArgsT:
+    if not is_dataclass(model):
+        raise TypeError("expected a dataclass type")
+
+    values = {
+        field.name: getattr(raw, field.name) for field in fields(model) if field.init
+    }
+    return model(**values)
+
+
+class Cmd(ABC, Generic[ArgsT]):
     name: str
     summary: str
     aliases: tuple[str, ...] = ()
 
+    @property
+    @abstractmethod
+    def Args(self) -> type[ArgsT]:
+        """The dataclass that this command accepts."""
+
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         """Add command-specific arguments, if any."""
 
+    def dispatch(self, raw: argparse.Namespace) -> None:
+        self.run(from_namespace(self.Args, raw))
+
     @abstractmethod
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: ArgsT) -> None:
         """Execute with parsed arguments."""
 
 
-class ListCommand(Command):
+class ListCmd(Cmd["ListCmd.Args"]):
     name = "list"
     summary = "List catalog skills or permanent links"
     aliases = ("ls",)
+
+    @dataclass(frozen=True)
+    class Args:
+        patterns: list[str]
+        linked: bool
+        source: list[str] | None
+        full_depth: bool
+        interactive: bool
+        agent: list[str] | None
+        project: bool | None
+        dest: str | None
+        json: bool
+        usage_error: UsageErrorHandler
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
@@ -673,7 +714,7 @@ class ListCommand(Command):
         add_catalog_options(parser)
         add_target_options(parser)
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: ListCmd.Args) -> None:
         if args.linked:
             if args.full_depth or args.interactive:
                 args.usage_error(
@@ -688,7 +729,7 @@ class ListCommand(Command):
         skills = requested_skills(args)
         emit([skill_record(skill) for skill in skills], as_json=args.json)
 
-    def _linked_records(self, args: argparse.Namespace) -> list[dict]:
+    def _linked_records(self, args: ListCmd.Args) -> list[dict]:
         records = linked(destinations(args))
         roots = sources(args.source, require_exists=False)
         if not args.patterns:
@@ -710,16 +751,24 @@ class ListCommand(Command):
         ]
 
 
-class FindCommand(Command):
+class FindCmd(Cmd["FindCmd.Args"]):
     name = "find"
     summary = "Search paths and SKILL.md text"
     aliases = ("search",)
+
+    @dataclass(frozen=True)
+    class Args:
+        terms: list[str]
+        source: list[str] | None
+        full_depth: bool
+        interactive: bool
+        json: bool
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("terms", nargs="*", help="case-insensitive search terms")
         add_catalog_options(parser)
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: FindCmd.Args) -> None:
         terms = [term.casefold() for term in args.terms]
         skills = discover(catalog_sources(args.source), full_depth=args.full_depth)
 
@@ -735,15 +784,23 @@ class FindCommand(Command):
         emit([skill_record(skill) for skill in matched_skills], as_json=args.json)
 
 
-class ShowCommand(Command):
+class ShowCmd(Cmd["ShowCmd.Args"]):
     name = "show"
     summary = "Print SKILL.md files"
+
+    @dataclass(frozen=True)
+    class Args:
+        patterns: list[str]
+        source: list[str] | None
+        full_depth: bool
+        interactive: bool
+        json: bool
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("patterns", nargs="*")
         add_catalog_options(parser)
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: ShowCmd.Args) -> None:
         skills = requested_skills(args)
         records = []
         for skill in skills:
@@ -758,11 +815,17 @@ class ShowCommand(Command):
             emit(records, as_json=True)
 
 
-class AgentsCommand(Command):
+@dataclass(frozen=True)
+class JsonArgs:
+    json: bool
+
+
+class AgentsCmd(Cmd[JsonArgs]):
     name = "agents"
     summary = "List known agents and their skill directories"
+    Args = JsonArgs
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: JsonArgs) -> None:
         records = [
             {
                 "name": name,
@@ -775,11 +838,12 @@ class AgentsCommand(Command):
         emit(records, as_json=args.json)
 
 
-class SyncCommand(Command):
+class SyncCmd(Cmd[JsonArgs]):
     name = "sync"
     summary = "Download configured pinned source trees"
+    Args = JsonArgs
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: JsonArgs) -> None:
         records = [
             {"source": pin.name, "action": sync_pin(pin), "path": str(pin.snapshot)}
             for pin in pins()
@@ -787,10 +851,24 @@ class SyncCommand(Command):
         emit(records, as_json=args.json)
 
 
-class LinkCommand(Command):
+class LinkCmd(Cmd["LinkCmd.Args"]):
     name = "link"
     summary = "Permanently link selected skills"
     aliases = ("add",)
+
+    @dataclass(frozen=True)
+    class Args:
+        patterns: list[str]
+        source: list[str] | None
+        full_depth: bool
+        interactive: bool
+        agent: list[str] | None
+        project: bool | None
+        dest: str | None
+        dry_run: bool
+        force: bool
+        json: bool
+        usage_error: UsageErrorHandler
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("patterns", nargs="+")
@@ -801,7 +879,7 @@ class LinkCommand(Command):
             "--force", action="store_true", help="back up existing destinations"
         )
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: LinkCmd.Args) -> None:
         targets = destinations(args)
         skills = requested_skills(args)
         unique_names(skills)
@@ -829,10 +907,21 @@ class LinkCommand(Command):
         emit(records, as_json=args.json)
 
 
-class UnlinkCommand(Command):
+class UnlinkCmd(Cmd["UnlinkCmd.Args"]):
     name = "unlink"
     summary = "Remove selected skill links"
     aliases = ("remove", "rm")
+
+    @dataclass(frozen=True)
+    class Args:
+        patterns: list[str]
+        source: list[str] | None
+        agent: list[str] | None
+        project: bool | None
+        dest: str | None
+        dry_run: bool
+        json: bool
+        usage_error: UsageErrorHandler
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("patterns", nargs="+")
@@ -840,7 +929,7 @@ class UnlinkCommand(Command):
         add_target_options(parser)
         add_dry_run(parser)
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: UnlinkCmd.Args) -> None:
         targets = destinations(args)
         roots = sources(args.source, require_exists=False)
         selected = select_links(linked(targets), args.patterns, roots)
@@ -859,9 +948,23 @@ class UnlinkCommand(Command):
         emit(selected, as_json=args.json)
 
 
-class UseCommand(Command):
+class UseCmd(Cmd["UseCmd.Args"]):
     name = "use"
     summary = "Print a skill prompt or launch an agent"
+
+    @dataclass(frozen=True)
+    class Args:
+        patterns: list[str]
+        source: list[str] | None
+        full_depth: bool
+        interactive: bool
+        agent: list[str] | None
+        dry_run: bool
+        only: bool
+        prompt: bool
+        json: bool
+        agent_argv: list[str] | None
+        usage_error: UsageErrorHandler
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.epilog = (
@@ -878,7 +981,7 @@ class UseCommand(Command):
             "--prompt", action="store_true", help="inject skill instructions even in Pi"
         )
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: UseCmd.Args) -> None:
         names = agent_names(args.agent)
         if args.agent_argv is not None and names:
             args.usage_error("use either --agent or -- <command>, not both")
@@ -917,16 +1020,23 @@ class UseCommand(Command):
         launch(argv, dry_run=args.dry_run, as_json=args.json)
 
 
-class InitCommand(Command):
+class InitCmd(Cmd["InitCmd.Args"]):
     name = "init"
     summary = "Create a SKILL.md without overwriting"
+
+    @dataclass(frozen=True)
+    class Args:
+        directory: str
+        description: str | None
+        dry_run: bool
+        json: bool
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("directory", nargs="?", default=".")
         parser.add_argument("--description", help="skill frontmatter description")
         add_dry_run(parser)
 
-    def run(self, args: argparse.Namespace) -> None:
+    def run(self, args: InitCmd.Args) -> None:
         directory = Path(args.directory).expanduser().absolute()
         name = directory.name
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:
@@ -967,15 +1077,15 @@ def build_cli() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentPar
     subparsers = root.add_subparsers(title="commands", metavar="COMMAND")
 
     commands = (
-        ListCommand(),
-        FindCommand(),
-        ShowCommand(),
-        AgentsCommand(),
-        SyncCommand(),
-        LinkCommand(),
-        UnlinkCommand(),
-        UseCommand(),
-        InitCommand(),
+        ListCmd(),
+        FindCmd(),
+        ShowCmd(),
+        AgentsCmd(),
+        SyncCmd(),
+        LinkCmd(),
+        UnlinkCmd(),
+        UseCmd(),
+        InitCmd(),
     )
     command_parsers = {}
     for command in commands:
@@ -986,7 +1096,7 @@ def build_cli() -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentPar
             description=command.summary,
             allow_abbrev=False,
         )
-        parser.set_defaults(handler=command.run, usage_error=parser.error)
+        parser.set_defaults(handler=command.dispatch, usage_error=parser.error)
         parser.add_argument(
             "--json", action="store_true", help="machine-readable output"
         )
