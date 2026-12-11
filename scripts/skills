@@ -714,7 +714,7 @@ class ListCmd(Cmd["ListCmd.Args"]):
         add_catalog_options(parser)
         add_target_options(parser)
 
-    def run(self, args: ListCmd.Args) -> None:
+    def run(self, args: Args) -> None:
         if args.linked:
             if args.full_depth or args.interactive:
                 args.usage_error(
@@ -768,7 +768,7 @@ class FindCmd(Cmd["FindCmd.Args"]):
         parser.add_argument("terms", nargs="*", help="case-insensitive search terms")
         add_catalog_options(parser)
 
-    def run(self, args: FindCmd.Args) -> None:
+    def run(self, args: Args) -> None:
         terms = [term.casefold() for term in args.terms]
         skills = discover(catalog_sources(args.source), full_depth=args.full_depth)
 
@@ -800,7 +800,7 @@ class ShowCmd(Cmd["ShowCmd.Args"]):
         parser.add_argument("patterns", nargs="*")
         add_catalog_options(parser)
 
-    def run(self, args: ShowCmd.Args) -> None:
+    def run(self, args: Args) -> None:
         skills = requested_skills(args)
         records = []
         for skill in skills:
@@ -879,7 +879,7 @@ class LinkCmd(Cmd["LinkCmd.Args"]):
             "--force", action="store_true", help="back up existing destinations"
         )
 
-    def run(self, args: LinkCmd.Args) -> None:
+    def run(self, args: Args) -> None:
         targets = destinations(args)
         skills = requested_skills(args)
         unique_names(skills)
@@ -929,7 +929,7 @@ class UnlinkCmd(Cmd["UnlinkCmd.Args"]):
         add_target_options(parser)
         add_dry_run(parser)
 
-    def run(self, args: UnlinkCmd.Args) -> None:
+    def run(self, args: Args) -> None:
         targets = destinations(args)
         roots = sources(args.source, require_exists=False)
         selected = select_links(linked(targets), args.patterns, roots)
@@ -981,7 +981,7 @@ class UseCmd(Cmd["UseCmd.Args"]):
             "--prompt", action="store_true", help="inject skill instructions even in Pi"
         )
 
-    def run(self, args: UseCmd.Args) -> None:
+    def run(self, args: Args) -> None:
         names = agent_names(args.agent)
         if args.agent_argv is not None and names:
             args.usage_error("use either --agent or -- <command>, not both")
@@ -1036,7 +1036,7 @@ class InitCmd(Cmd["InitCmd.Args"]):
         parser.add_argument("--description", help="skill frontmatter description")
         add_dry_run(parser)
 
-    def run(self, args: InitCmd.Args) -> None:
+    def run(self, args: Args) -> None:
         directory = Path(args.directory).expanduser().absolute()
         name = directory.name
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:
