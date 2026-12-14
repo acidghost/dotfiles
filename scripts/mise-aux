@@ -104,6 +104,8 @@ def lsd(v: MiseVersion) -> None:
     match system := platform.system():
         case "Darwin":
             system = "apple-darwin"
+        case "Linux":
+            system = "unknown-linux-gnu"
     match SHELL:
         case "zsh":
             src = os.path.join(
