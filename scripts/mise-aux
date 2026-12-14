@@ -97,6 +97,11 @@ def fd(_v: MiseVersion) -> None:
     _completion("fd", r)
 
 
+def gh(_v: MiseVersion) -> None:
+    r = _run("gh", "completions", SHELL)
+    _completion("gh", r)
+
+
 def lsd(v: MiseVersion) -> None:
     match machine := platform.machine():
         case "arm64":
