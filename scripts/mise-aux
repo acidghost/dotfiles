@@ -98,7 +98,7 @@ def fd(_v: MiseVersion) -> None:
 
 
 def gh(_v: MiseVersion) -> None:
-    r = _run("gh", "completions", SHELL)
+    r = _run("gh", "completion", "--shell", SHELL)
     _completion("gh", r)
 
 
