@@ -28,6 +28,13 @@
       }
     ]
   },
+  "environment": {
+    "deny_vars": [
+      "GH_TOKEN",
+      "GITHUB_TOKEN",
+      "GH_ENTERPRISE_TOKEN"
+    ]
+  },
   "filesystem": {
     "allow": [
       "~/.config/nono/profile-drafts",

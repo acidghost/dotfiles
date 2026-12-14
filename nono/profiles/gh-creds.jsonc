@@ -4,13 +4,9 @@
     "name": "gh-creds",
     "description": "Supplies GitHub credentials through the proxy without exposing raw tokens to the session."
   },
-  "environment": {
-    "deny_vars": [
-      "GH_TOKEN",
-      "GITHUB_TOKEN",
-      "GH_ENTERPRISE_TOKEN"
-    ]
-  },
+  "extends": [
+    "gh-ro"
+  ],
   "credential_capture": {
     "github": {
       "command": [
@@ -39,6 +35,9 @@
     }
   },
   "network": {
+    "credentials": [
+      "github"
+    ],
     "custom_credentials": {
       "github": {
         "upstream": "https://api.github.com",

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Run only in nono's supervisor; stdout is the credential capture.
+set -eu
+
+case "${1:-}" in
+    api) prefix='' ;;
+    git) prefix='x-access-token:' ;;
+    *) exit 2 ;;
+esac
+
+# Don't resolve a second executable through the supervisor's inherited PATH.
+case "${NONO_CODER_BIN:-}" in
+    /*) ;;
+    *) printf '%s\n' 'NONO_CODER_BIN must point to a trusted absolute coder path' >&2; exit 2 ;;
+esac
+
+captured=$("$NONO_CODER_BIN" external-auth access-token github)
+[ -n "$captured" ]
+printf '%s%s\n' "$prefix" "$captured"

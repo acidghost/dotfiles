@@ -4,9 +4,6 @@
     "name": "gh-rw",
     "description": "Allows authenticated GitHub API reads and writes, plus Git over HTTPS for personal repositories."
   },
-  "extends": [
-    "gh-creds"
-  ],
   "network": {
     "allow_domain": [
       {
@@ -15,14 +12,13 @@
         "endpoints": [
           {
             "method": "*",
-            "path": "**"
+            "path": "/**"
           }
         ]
       },
       "github.com"
     ],
     "credentials": [
-      "github",
       "github-git"
     ],
     "custom_credentials": {
@@ -42,9 +38,6 @@
           }
         ]
       }
-    },
-    "tls_intercept": {
-      "ca_lifecycle": "trusted"
     }
   },
   "filesystem": {
@@ -53,5 +46,14 @@
       "$XDG_SHARE_HOME/gh",
       "$XDG_STATE_HOME/gh"
     ]
+  },
+  "platform_overrides": {
+    "macos": {
+      "network": {
+        "tls_intercept": {
+          "ca_lifecycle": "trusted"
+        }
+      }
+    }
   }
 }

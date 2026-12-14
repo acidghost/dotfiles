@@ -1,0 +1,45 @@
+{
+  "$schema": "../nono-profile.schema.json",
+  "meta": {
+    "name": "gh-creds-coder",
+    "description": "Supplies GitHub credentials through the proxy without exposing raw tokens to the session."
+  },
+  "extends": ["gh-ro"],
+  "environment": {
+    "deny_vars": [
+      "CODER_AGENT_TOKEN",
+      "CODER_AGENT_TOKEN_FILE",
+      "CODER_SESSION_TOKEN",
+      "GIT_ASKPASS"
+    ]
+  },
+  "credential_capture": {
+    "github": {
+      "command": [
+        "nono-coder-gh-token",
+        "api"
+      ],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 900
+    },
+    "github_git": {
+      "command": [
+        "nono-coder-gh-token",
+        "git"
+      ],
+      "timeout_secs": 15,
+      "cache_ttl_secs": 900
+    }
+  },
+  "network": {
+    "credentials": ["github"],
+    "custom_credentials": {
+      "github": {
+        "upstream": "https://api.github.com",
+        "credential_key": "cmd://github",
+        "env_var": "GH_TOKEN",
+        "credential_format": "token {}"
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "$schema": "../nono-profile.schema.json",
   "meta": {
     "name": "gh-ro",
-    "description": "Allows authenticated GitHub API requests via GET and HEAD only."
+    "description": "Allows GitHub API requests via GET and HEAD only."
   },
   "network": {
     "allow_domain": [
@@ -19,9 +19,6 @@
           }
         ]
       }
-    ],
-    "credentials": [
-      "github"
     ]
   }
 }

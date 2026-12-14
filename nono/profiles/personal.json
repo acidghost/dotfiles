@@ -7,7 +7,6 @@
   "extends": [
     "base",
     "gh-actions",
-    "gh-creds",
     "gh-packages",
     "gh-ro"
   ],

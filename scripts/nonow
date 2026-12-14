@@ -46,6 +46,9 @@ def main():
     nono_args = []
     if not has_config and not has_profile:
         nono_args.extend(["--profile", agent])
+        if agent in {"pi", "codex"}:
+            # Later CLI overlays can replace the default credential provider.
+            nono_args.extend(["--extends", "gh-creds"])
     if not has_config and "--allow-cwd" not in names and "--no-allow-cwd" not in flags:
         nono_args.append("--allow-cwd")
     if not has_silent and "--no-silent" not in flags:
@@ -56,6 +59,8 @@ def main():
     )
 
     env = {**os.environ, "NONOW_NONO_ARGS": json.dumps(nono_args)}
+    if "NONO_CODER_BIN" not in env and (coder := shutil.which("coder")):
+        env["NONO_CODER_BIN"] = str(Path(coder).resolve())
 
     if agent == "pi":
         # Pi's native resume command would omit nono.
