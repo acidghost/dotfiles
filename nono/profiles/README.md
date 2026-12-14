@@ -41,17 +41,3 @@ For authenticated reads when calling nono directly, use
 GET/HEAD policy alone does not select a token source. For approved operations rather than unattended
 writes, use `--extends gh-approval` with a configured approval backend and **omit** `gh-rw`; adding
 `gh-rw` would grant writes to the whole session regardless of how `gh` is gated.
-
-## Other overlays
-
-- `gh-actions` and `gh-packages` add network access for GitHub Actions and packages, not GitHub API
-  write permission.
-- `git` and `git-approval` configure command-scoped Git access. Pick the one that matches whether
-  local Git commands should require approval. `docker-approval`, `net-approval`, and `homelab` cover
-  Docker, network and cluster approvals; `approvals` bundles the everyday approval profiles.
-  `podman` supplies the Podman machine policy.
-- `plannotator` grants the local review UI access and is already inherited through `base`.
-
-Use `nono why --self --host api.github.com` inside a running session to inspect its network policy.
-A proxy allow is not proof of GitHub authorization: verify the operation against a repo the selected
-token is meant to access.
