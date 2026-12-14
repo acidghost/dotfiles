@@ -31,6 +31,11 @@ default.
 | Coder, read-only               | `nonow pi --extends gh-creds-coder`                 |
 | Coder, unattended writes       | `nonow pi --extends gh-rw --extends gh-creds-coder` |
 
+For Coder, install `nono-coder-gh-token` on the launch `PATH`. `nonow` sets `NONO_CODER_BIN` from
+`coder` on that `PATH` unless you already set it. Both binaries and their symlink targets must be
+outside the sandbox’s write grants. When calling nono directly, set `NONO_CODER_BIN` to the trusted
+absolute path yourself.
+
 For authenticated reads when calling nono directly, use
 `nono run --profile pi --extends gh-creds -- pi` (or choose `gh-creds-coder`). The profile’s
 GET/HEAD policy alone does not select a token source. For approved operations rather than unattended
