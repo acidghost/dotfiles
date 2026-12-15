@@ -48,13 +48,13 @@
     },
     {
       "customType": "jsonata",
-      "description": "Update skill tags and their pinned commits together",
+      "description": "Update skill pins by tag when present, otherwise track the default branch HEAD",
       "fileFormat": "json",
       "managerFilePatterns": [
         "skills/sources.json"
       ],
       "matchStrings": [
-        "*[tag and commit].{\"depName\": repo, \"currentValue\": tag, \"currentDigest\": commit}"
+        "*[commit].{\"depName\": repo, \"currentValue\": tag, \"currentDigest\": commit}"
       ],
       "datasourceTemplate": "github-tags"
     }
