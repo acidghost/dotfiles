@@ -3,7 +3,7 @@ version = "0.177.4"
 minimum_release_age = "1d"
 
 [tools.pi]
-version = "v1.8.0"
+version = "v1.10.0"
 minimum_release_age = "1d"
 
 [tools."github:backnotprop/plannotator"]
