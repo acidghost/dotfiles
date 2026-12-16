@@ -105,3 +105,8 @@ linux*)
     source ~/.shell/aliases_linux.sh
     ;;
 esac
+
+if [ -f ~/.shell/aliases_local.sh ]; then
+    # shellcheck source=./aliases_local.sh
+    source ~/.shell/aliases_local.sh
+fi
