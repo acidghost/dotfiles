@@ -13,7 +13,6 @@
         "gh-auth-cli",
         "token",
         "--non-interactive",
-        "--type=installation",
         "--min-validity=20m"
       ],
       "timeout_secs": 15,
@@ -25,7 +24,6 @@
         "gh-auth-cli",
         "token",
         "--non-interactive",
-        "--type=installation",
         "--format=basic-auth",
         "--min-validity=20m"
       ],
