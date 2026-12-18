@@ -7,7 +7,7 @@
   "plannotator": {
     "repo": "backnotprop/plannotator",
     "path": "apps/skills",
-    "tag": "v0.29.28",
-    "commit": "63aa79f59604fe87e033a317440a664612c2f54c"
+    "tag": "v0.29.32",
+    "commit": "41f7d0dd2fde7c2df5b1869815ec2b9d3f8c64b5"
   }
 }
