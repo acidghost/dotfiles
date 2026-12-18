@@ -409,7 +409,7 @@ url = "https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip"
 
 [[tools."npm:bash-language-server"]]
 version = "5.8.1"
-aube = { path = "locks/mise.dev/npm-bash-language-server/5.8.1", digest = "sha256:9e8fffaea0a01ba848d779bd0030cb45a455de7e28b83bc5d2b01f17a47e2ac2" }
+aube = { path = "locks/mise.dev/npm-bash-language-server/5.8.1", digest = "sha256:79e310623d38b31bd49f48f8b45e9d05a898c64032320bb82499af441dc2b944" }
 backend = "npm:bash-language-server"
 specifiers = ["5.8.1"]
 
@@ -421,7 +421,7 @@ specifiers = ["6.1.0"]
 
 [[tools."npm:yaml-language-server"]]
 version = "2.0.0"
-aube = { path = "locks/mise.dev/npm-yaml-language-server/2.0.0", digest = "sha256:535c3c99cef18e2c589ccec0cb0c3d0b26fe315e023f67300449353670588bca" }
+aube = { path = "locks/mise.dev/npm-yaml-language-server/2.0.0", digest = "sha256:003c783b0c57922caacc12989ba1816524b2e37750ccde295461facc42e8646a" }
 backend = "npm:yaml-language-server"
 specifiers = ["2.0.0"]
 
