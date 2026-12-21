@@ -13,7 +13,7 @@ stylua = "2.6.0"
 ty = "1.2.0"
 
 "go:golang.org/x/tools/gopls" = "v0.25.0"
-lua-language-server = "3.19.2"
+lua-language-server = "3.19.4"
 "npm:bash-language-server" = "5.8.1"
 "npm:typescript-language-server" = "6.1.0"
 "npm:yaml-language-server" = "2.0.0"
