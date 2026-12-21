@@ -90,17 +90,19 @@ for _, flag in ipairs({
   nono_flags[flag] = "keep"
 end
 -- Rex detection cannot replay the two-value --env-credential-map option.
-local function trust_nono_pi(name, ...)
+local function trust_nono(name, adapter, ...)
   rex.set("resume.trust." .. name, {
-    command = { "nono", "run", "--", "pi-rex", rex.match.uuid, ... },
+    command = { "nono", "run", "--", adapter, rex.match.uuid, ... },
     flags = nono_flags,
     detect = true,
   })
 end
 
-trust_nono_pi("nono_pi")
-trust_nono_pi("nono_pi_continue", "--continue")
-trust_nono_pi("nono_pi_resume", "--resume")
+for agent, adapter in pairs({ pi = "pi-rex", claude = "claude-rex" }) do
+  trust_nono("nono_" .. agent, adapter)
+  trust_nono("nono_" .. agent .. "_continue", adapter, "--continue")
+  trust_nono("nono_" .. agent .. "_resume", adapter, "--resume")
+end
 
 -- Prosession restores the editor's saved layout on a bare startup.
 local vim_commands = { "nvim", "vim" }

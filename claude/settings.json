@@ -10,6 +10,15 @@
             "statusMessage": "Listing ~/wa/oss"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.scripts/claude-rex hook",
+            "timeout": 5
+          }
+        ]
       }
     ]
   },

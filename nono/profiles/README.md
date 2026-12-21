@@ -20,9 +20,9 @@ the profile **filename stem** with `--profile` and `--extends`.
 
 Install the launcher and profile changes together. In older installations, `personal` and `gh-rw`
 inherit `gh-creds`, which can override a Coder overlay. After the rollout, `nonow` supplies
-`gh-creds` as the first overlay for implicit `pi` and `codex` profiles. Later credential overlays
-replace it. A raw `nono` launch or an explicit `--profile` or `--config` does not get the wrapper
-default.
+`gh-creds` as the first overlay for implicit `pi`, `codex` and `claude` profiles. Later credential
+overlays replace it. A raw `nono` launch or an explicit `--profile` or `--config` does not get the
+wrapper default.
 
 | Intended access                | Launch                                              |
 | ------------------------------ | --------------------------------------------------- |

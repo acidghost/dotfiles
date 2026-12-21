@@ -1,0 +1,29 @@
+{
+  "$schema": "../nono-profile.schema.json",
+  "meta": {
+    "name": "claude"
+  },
+  "extends": [
+    "personal"
+  ],
+  "environment": {
+    "deny_vars": [
+      "OSC7577_TOKEN"
+    ]
+  },
+  "filesystem": {
+    "allow": [
+      // Writing to some files in ~/.claude is denied because they're symlinked
+      // here and they're not allowed. This is on purpose.
+      "~/.claude"
+    ]
+  },
+  "network": {
+    "allow_domain": [
+      "api.anthropic.com",
+      "mcp-proxy.anthropic.com",
+      "claude.ai",
+      "platform.claude.com"
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Start or resume Claude inside the nono sandbox started by nonow or Rex.
+
+`claude-rex <launch-uuid> [--continue|--resume]` resumes the conversation
+recorded for that launch. `claude-rex hook` is Claude's SessionStart hook: it
+records the active conversation for the launch it runs under.
+"""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from uuid import uuid4
+
+UUID = re.compile(
+    r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE | re.ASCII
+)
+STATE = Path.home() / ".claude" / "rex-resume"
+RECORD_ENV = "CLAUDE_REX_RESUME_FILE"
+
+
+def record_session():
+    record = os.environ.get(RECORD_ENV)
+    if not record:
+        return 0
+    event = json.load(sys.stdin)
+    session_id = event.get("session_id", "")
+    if not UUID.fullmatch(session_id):
+        print(f"claude-rex: invalid session ID {session_id!r}", file=sys.stderr)
+        return 1
+    data = {"session_id": session_id, "transcript_path": event["transcript_path"]}
+    tmp = f"{record}.{uuid4()}.tmp"
+    try:
+        with os.fdopen(
+            os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w"
+        ) as file:
+            json.dump(data, file)
+        os.replace(tmp, record)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["hook"]:
+        return record_session()
+    if (
+        not args
+        or not UUID.fullmatch(args[0])
+        or args[1:] not in ([], ["--continue"], ["--resume"])
+    ):
+        print(
+            "usage: claude-rex <launch-uuid> [--continue|--resume] (inside nono)\n"
+            "       claude-rex hook",
+            file=sys.stderr,
+        )
+        return 2
+
+    if not os.environ.get("NONO_CAP_FILE"):
+        print("claude-rex: must be launched by nono", file=sys.stderr)
+        return 2
+
+    record = STATE / f"{args[0].lower()}.json"
+    try:
+        STATE.mkdir(mode=0o700, exist_ok=True)
+        try:
+            saved = json.loads(record.read_text())
+        except FileNotFoundError:
+            saved = None
+        argv = ["claude"]
+        if saved is None:
+            argv.extend(args[1:])
+        elif Path(saved["transcript_path"]).is_file():
+            # A cleared or unused session has no transcript: start fresh instead.
+            if not UUID.fullmatch(saved["session_id"]):
+                raise ValueError(f"invalid session ID in {record}")
+            argv.extend(["--resume", saved["session_id"]])
+        os.environ[RECORD_ENV] = str(record)
+        # Rex must replay nono, not Claude's native, unsandboxed resume command.
+        os.environ.pop("OSC7577_TOKEN", None)
+        os.execvp("claude", argv)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"claude-rex: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
