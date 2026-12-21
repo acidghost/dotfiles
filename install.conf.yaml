@@ -81,6 +81,7 @@
     ~/.claude/CLAUDE.local.md:
       path: agents/AGENTS.local.md
       if: '[ -f agents/AGENTS.local.md ]'
+    ~/.claude/settings.json: claude/settings.json
     ~/.codex/AGENTS.md: agents/AGENTS.md
     ~/.codex/AGENTS.local.md:
       path: agents/AGENTS.local.md

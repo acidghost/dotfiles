@@ -1,0 +1,8 @@
+{
+  "theme": "auto",
+  "editorMode": "vim",
+  "idleCompaction": false,
+  "workflowKeywordTriggerEnabled": false,
+  "switchModelsOnFlag": false,
+  "autoContinueAtUsageLimit": false
+}
