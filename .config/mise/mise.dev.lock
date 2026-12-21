@@ -182,66 +182,66 @@ url_api = "https://api.github.com/repos/acidghost/a555pq/releases/assets/6682667
 provenance = "github-attestations"
 
 [[tools."github:acidghost/gh-auth-cli"]]
-version = "0.3.0"
+version = "0.4.0"
 backend = "github:acidghost/gh-auth-cli"
-specifiers = ["0.3.0"]
+specifiers = ["v0.4.0"]
 unsupported_platforms = [
     "windows-x64",
     "windows-x64-baseline",
 ]
 
 [tools."github:acidghost/gh-auth-cli"."platforms.linux-arm64"]
-checksum = "sha256:8aa8954ed87a2721f831fa77e568571fa073131288f0f06b6bba2889fafafed8"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332782"
+checksum = "sha256:1c8cf954ef241c5dda321f0d4d057f06d05ba8b0973aec6d65ffd08492651c00"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232361"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.linux-arm64-musl"]
-checksum = "sha256:8aa8954ed87a2721f831fa77e568571fa073131288f0f06b6bba2889fafafed8"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332782"
+checksum = "sha256:1c8cf954ef241c5dda321f0d4d057f06d05ba8b0973aec6d65ffd08492651c00"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232361"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.linux-x64"]
-checksum = "sha256:b99c8afbcffbabc95bbcf7934d694f1664e36abd5b1c40a87597660299b32750"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332794"
+checksum = "sha256:682fb50066d9959a372f676a4570d34be71430e3af84d81d72d7d287dc47c35c"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232369"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.linux-x64-baseline"]
-checksum = "sha256:b99c8afbcffbabc95bbcf7934d694f1664e36abd5b1c40a87597660299b32750"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332794"
+checksum = "sha256:682fb50066d9959a372f676a4570d34be71430e3af84d81d72d7d287dc47c35c"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232369"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.linux-x64-musl"]
-checksum = "sha256:b99c8afbcffbabc95bbcf7934d694f1664e36abd5b1c40a87597660299b32750"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332794"
+checksum = "sha256:682fb50066d9959a372f676a4570d34be71430e3af84d81d72d7d287dc47c35c"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232369"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.linux-x64-musl-baseline"]
-checksum = "sha256:b99c8afbcffbabc95bbcf7934d694f1664e36abd5b1c40a87597660299b32750"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332794"
+checksum = "sha256:682fb50066d9959a372f676a4570d34be71430e3af84d81d72d7d287dc47c35c"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232369"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.macos-arm64"]
-checksum = "sha256:c6ae489c17816251d9f28374634f05a25a4ddb59f0a50487ff12ead25c530267"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332788"
+checksum = "sha256:9ff5f4fa474e4f455103a21ddb95e359dc7fb96f9167aac4555ddbc70a57404c"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232363"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.macos-x64"]
-checksum = "sha256:9a6b1dc88034479dbe776955477c88d85f1312e1ec41b99ad9b9546bd74beab1"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332789"
+checksum = "sha256:f9a4b105cd03e696c1996cef7b97d0ceb43fa53aab0b13cef684dd00ef84de31"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232368"
 provenance = "github-attestations"
 
 [tools."github:acidghost/gh-auth-cli"."platforms.macos-x64-baseline"]
-checksum = "sha256:9a6b1dc88034479dbe776955477c88d85f1312e1ec41b99ad9b9546bd74beab1"
-url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.3.0/gh-auth-cli_0.3.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/896332789"
+checksum = "sha256:f9a4b105cd03e696c1996cef7b97d0ceb43fa53aab0b13cef684dd00ef84de31"
+url = "https://github.com/acidghost/gh-auth-cli/releases/download/v0.4.0/gh-auth-cli_0.4.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/acidghost/gh-auth-cli/releases/assets/915232368"
 provenance = "github-attestations"
 
 [[tools.go]]
