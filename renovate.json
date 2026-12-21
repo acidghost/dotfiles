@@ -96,6 +96,7 @@
       "matchDepNames": [
         "@earendil-works/pi-coding-agent",
         "pi",
+        "claude",
         "codex",
         "nono"
       ],
