@@ -1,5 +1,5 @@
 [tools.claude]
-version = "2.1.353"
+version = "2.1.358"
 minimum_release_age = "1d"
 
 [tools.codex]
