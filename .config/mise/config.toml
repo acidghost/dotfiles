@@ -6,7 +6,7 @@ lockfile = true
 pin = true
 
 [tools]
-atuin = "18.28.0"
+atuin = "18.29.0"
 bat = "0.27.0"
 delta = "0.25.0"
 fd = "10.5.2"
