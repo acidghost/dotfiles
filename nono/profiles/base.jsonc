@@ -49,6 +49,10 @@
       {
         "path": "~/.config/coderv2/dotfiles",
         "when": "linux"
+      },
+      {
+        "path": "/usr/libexec",
+        "when": "linux"
       }
     ],
     "read_file": [
