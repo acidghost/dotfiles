@@ -51,6 +51,6 @@ provenance = "github-attestations"
 
 [[tools."npm:igir"]]
 version = "5.8.1"
-aube = { path = "locks/mise.personal/npm-igir/5.8.1", digest = "sha256:4f76f9ac300e260ab93f7031b2cb1b0889811b64d970dec75ee0c24c8f81dc45" }
+aube = { path = "locks/mise.personal/npm-igir/5.8.1", digest = "sha256:1c6e8409cedb9a1cee55047be6043a6db74290734744146d9fd6e338428f1a82" }
 backend = "npm:igir"
 specifiers = ["5.8.1"]
