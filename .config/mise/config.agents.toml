@@ -3,7 +3,7 @@ version = "2.1.358"
 minimum_release_age = "1d"
 
 [tools.codex]
-version = "0.177.4"
+version = "0.180.0"
 minimum_release_age = "1d"
 
 [tools.pi]
