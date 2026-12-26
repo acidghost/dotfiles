@@ -8,7 +8,7 @@ pin = true
 [tools]
 atuin = "18.28.0"
 bat = "0.27.0"
-delta = "0.23.0"
+delta = "0.25.0"
 fd = "10.5.2"
 fzf = "0.76.0"
 jq = "1.8.2"
