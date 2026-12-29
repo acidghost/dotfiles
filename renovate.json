@@ -139,6 +139,12 @@
     },
     {
       "matchFileNames": [
+        "skills/sources.json"
+      ],
+      "commitMessagePrefix": "[skills]"
+    },
+    {
+      "matchFileNames": [
         "zsh/plugins.txt"
       ],
       "commitMessagePrefix": "[zsh]"
