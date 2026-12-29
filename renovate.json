@@ -61,13 +61,44 @@
   ],
   "packageRules": [
     {
-      "matchDatasources": [
-        "github-releases"
+      "matchFileNames": [
+        "/^pi/.+$/"
       ],
-      "matchPackageNames": [
-        "/^acidghost/.+$/i"
+      "commitMessagePrefix": "[pi]"
+    },
+    {
+      "matchDepNames": [
+        "bun",
+        "@types/bun"
       ],
-      "minimumReleaseAge": "2 hours"
+      "commitMessagePrefix": "[mise]"
+    },
+    {
+      "matchFileNames": [
+        "/^\\.gitmodules$/"
+      ],
+      "matchDepNames": [
+        "/^skills/.+$/"
+      ],
+      "commitMessagePrefix": "[skills]"
+    },
+    {
+      "matchFileNames": [
+        "skills/sources.json"
+      ],
+      "commitMessagePrefix": "[skills]"
+    },
+    {
+      "matchFileNames": [
+        "zsh/plugins.txt"
+      ],
+      "commitMessagePrefix": "[zsh]"
+    },
+    {
+      "matchDepNames": [
+        "antidote"
+      ],
+      "commitMessagePrefix": "[zsh]"
     },
     {
       "matchDepNames": [
@@ -103,17 +134,13 @@
       "minimumReleaseAge": "1d"
     },
     {
-      "matchFileNames": [
-        "/^pi/.+$/"
+      "matchDatasources": [
+        "github-releases"
       ],
-      "commitMessagePrefix": "[pi]"
-    },
-    {
-      "matchDepNames": [
-        "bun",
-        "@types/bun"
+      "matchPackageNames": [
+        "/^acidghost/.+$/i"
       ],
-      "commitMessagePrefix": "[mise]"
+      "minimumReleaseAge": "2 hours"
     },
     {
       "matchDepNames": [
@@ -127,33 +154,6 @@
         "backnotprop/plannotator"
       ],
       "groupName": "plannotator"
-    },
-    {
-      "matchFileNames": [
-        "/^\\.gitmodules$/"
-      ],
-      "matchDepNames": [
-        "/^skills/.+$/"
-      ],
-      "commitMessagePrefix": "[skills]"
-    },
-    {
-      "matchFileNames": [
-        "skills/sources.json"
-      ],
-      "commitMessagePrefix": "[skills]"
-    },
-    {
-      "matchFileNames": [
-        "zsh/plugins.txt"
-      ],
-      "commitMessagePrefix": "[zsh]"
-    },
-    {
-      "matchDepNames": [
-        "antidote"
-      ],
-      "commitMessagePrefix": "[zsh]"
     },
     {
       "matchDepNames": [
