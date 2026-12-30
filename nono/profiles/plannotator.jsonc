@@ -17,5 +17,9 @@
         19463
       ]
     ]
+  },
+  "open_urls": {
+    "allow_origins": [],
+    "allow_localhost": true
   }
 }
