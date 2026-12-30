@@ -39,31 +39,29 @@
       mode: 0755
 
 - shell:
-  - [git submodule update --init --recursive, "Updating submodules"]
-  - [rm ~/.config/dotfiles-env/* || true, "Cleaning dotfiles-env"]
-  -
-    command: |
-      if [ "$(uname)" = Darwin ]; then
-        if [ "$DOTFILES_WITH_APPS" = 1 ]; then
-          mkdir -p "$HOME/Library/Application Support/Code/User"
+    - [git submodule update --init --recursive, "Updating submodules"]
+    - [rm ~/.config/dotfiles-env/* || true, "Cleaning dotfiles-env"]
+    - command: |
+        if [ "$(uname)" = Darwin ]; then
+          if [ "$DOTFILES_WITH_APPS" = 1 ]; then
+            mkdir -p "$HOME/Library/Application Support/Code/User"
+          fi
+          mkdir -p "$HOME/Library/Application Support/nushell"
+        elif [ "$(uname)" = Linux ]; then
+          mkdir -p "$HOME/.config/nushell"
         fi
-        mkdir -p "$HOME/Library/Application Support/nushell"
-      elif [ "$(uname)" = Linux ]; then
-        mkdir -p "$HOME/.config/nushell"
-      fi
-    description: Creating OS-specific folders
-    quiet: true
-  -
-    command: |
-      if [ ! -L "$HOME/.zshrc" ] && [ -f "$HOME/.zshrc" ]; then
-        mv "$HOME/.zshrc" "$HOME/.zshrc.dotfiles.bck"
-      fi
-      if [ ! -L "$HOME/.bashrc" ] && [ -f "$HOME/.bashrc" ]; then
-        mv "$HOME/.bashrc" "$HOME/.bashrc.dotfiles.bck"
-      fi
-    description: Possibly making backup of existing bashrc and zshrc
-    quiet: true
-  - [make -C ble.sh, "Creating ble.sh script"]
+      description: Creating OS-specific folders
+      quiet: true
+    - command: |
+        if [ ! -L "$HOME/.zshrc" ] && [ -f "$HOME/.zshrc" ]; then
+          mv "$HOME/.zshrc" "$HOME/.zshrc.dotfiles.bck"
+        fi
+        if [ ! -L "$HOME/.bashrc" ] && [ -f "$HOME/.bashrc" ]; then
+          mv "$HOME/.bashrc" "$HOME/.bashrc.dotfiles.bck"
+        fi
+      description: Possibly making backup of existing bashrc and zshrc
+      quiet: true
+    - [make -C ble.sh, "Creating ble.sh script"]
 
 - link:
     ~/.agents:
@@ -72,7 +70,7 @@
       path: agents/*
     ~/.amethyst:
       path: etc/amethyst.json
-      if: '[ $(uname) = Darwin ]'
+      if: "[ $(uname) = Darwin ]"
     ~/.awk:
     ~/.bashrc: bash/bashrc
     ~/Brewfile:
@@ -82,14 +80,14 @@
     ~/.claude/CLAUDE.md: agents/AGENTS.md
     ~/.claude/CLAUDE.local.md:
       path: agents/AGENTS.local.md
-      if: '[ -f agents/AGENTS.local.md ]'
+      if: "[ -f agents/AGENTS.local.md ]"
     ~/.claude/settings.json: claude/settings.json
     ~/.claude/skills/nono: claude/plugins/nono
     ~/.claude/statusline.sh: claude/statusline.sh
     ~/.codex/AGENTS.md: agents/AGENTS.md
     ~/.codex/AGENTS.local.md:
       path: agents/AGENTS.local.md
-      if: '[ -f agents/AGENTS.local.md ]'
+      if: "[ -f agents/AGENTS.local.md ]"
     ~/.config/alacritty:
       if: '[ "$DOTFILES_WITH_APPS" = 1 ]'
     ~/.config/atuin:
