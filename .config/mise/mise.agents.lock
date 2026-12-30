@@ -136,50 +136,50 @@ url_api = "https://api.github.com/repos/acidghost/nono-hitl/releases/assets/7978
 provenance = "github-attestations"
 
 [[tools."github:backnotprop/plannotator"]]
-version = "0.29.51"
+version = "0.29.57"
 backend = "github:backnotprop/plannotator"
-specifiers = ["v0.29.51"]
+specifiers = ["v0.29.57"]
 
 [tools."github:backnotprop/plannotator"."platforms.linux-arm64"]
-checksum = "sha256:3582fa172e80adf9e3ff497a2aade01bef71a766fa096777f5fb14d4f0a1a834"
-url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.51/plannotator-linux-arm64.tar.xz"
-url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/919421871"
+checksum = "sha256:142d1e63e5374b2691df8f95e61c1c61b3763fe5ae9a7fe6418c3df8b70c3931"
+url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.57/plannotator-linux-arm64.tar.xz"
+url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/948251723"
 provenance = "github-attestations"
 
 [tools."github:backnotprop/plannotator"."platforms.linux-arm64-musl"]
-checksum = "sha256:3582fa172e80adf9e3ff497a2aade01bef71a766fa096777f5fb14d4f0a1a834"
-url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.51/plannotator-linux-arm64.tar.xz"
-url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/919421871"
+checksum = "sha256:142d1e63e5374b2691df8f95e61c1c61b3763fe5ae9a7fe6418c3df8b70c3931"
+url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.57/plannotator-linux-arm64.tar.xz"
+url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/948251723"
 provenance = "github-attestations"
 
 [tools."github:backnotprop/plannotator"."platforms.linux-x64"]
-checksum = "sha256:879e3a5c6f5d31eff9b5781335f94777e2ccfeffdfe59a103a8145f3d20f636a"
-url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.51/plannotator-linux-x64.tar.xz"
-url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/919421859"
+checksum = "sha256:dc7b1d5d1fa79fd34f908eb867615cb00cdd43336df1219c580d2359d4a299e2"
+url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.57/plannotator-linux-x64.tar.xz"
+url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/948251724"
 provenance = "github-attestations"
 
 [tools."github:backnotprop/plannotator"."platforms.linux-x64-musl"]
-checksum = "sha256:879e3a5c6f5d31eff9b5781335f94777e2ccfeffdfe59a103a8145f3d20f636a"
-url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.51/plannotator-linux-x64.tar.xz"
-url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/919421859"
+checksum = "sha256:dc7b1d5d1fa79fd34f908eb867615cb00cdd43336df1219c580d2359d4a299e2"
+url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.57/plannotator-linux-x64.tar.xz"
+url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/948251724"
 provenance = "github-attestations"
 
 [tools."github:backnotprop/plannotator"."platforms.macos-arm64"]
-checksum = "sha256:19b2e1516170b584774f2614de528fe3639f1edd86a877be46b844a5111dad6a"
-url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.51/plannotator-darwin-arm64.tar.xz"
-url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/919421886"
+checksum = "sha256:4e464e53efb84f9ad825914d364757df7fd66e1ebfc711dae11f1c2160cc5e4e"
+url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.57/plannotator-darwin-arm64.tar.xz"
+url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/948251733"
 provenance = "github-attestations"
 
 [tools."github:backnotprop/plannotator"."platforms.macos-x64"]
-checksum = "sha256:6fbfe091881d65f42609d58aa904a27cd2f73b7af1e85e8a838cfefedf21be1c"
-url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.51/plannotator-darwin-x64.tar.xz"
-url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/919421874"
+checksum = "sha256:49f4433b1c7cd500c2a0dabb358dabf50f02c2b1374c95842c1a9d21d1980096"
+url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.57/plannotator-darwin-x64.tar.xz"
+url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/948251732"
 provenance = "github-attestations"
 
 [tools."github:backnotprop/plannotator"."platforms.windows-x64"]
-checksum = "sha256:b2d84d1e7d74d811dbbb9ccbd498c173069d3032ceb5d7f50ef65b57e13a84c5"
-url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.51/plannotator-win32-x64.exe"
-url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/919421869"
+checksum = "sha256:260ecc843e053b9308166a1ab794b830c7eb648fc141958cae124855976d7b74"
+url = "https://github.com/backnotprop/plannotator/releases/download/v0.29.57/plannotator-win32-x64.exe"
+url_api = "https://api.github.com/repos/backnotprop/plannotator/releases/assets/948251700"
 provenance = "github-attestations"
 
 [[tools.nono]]
