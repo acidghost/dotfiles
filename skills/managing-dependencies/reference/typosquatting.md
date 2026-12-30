@@ -16,7 +16,8 @@ Always copy package names from official docs rather than typing from memory.
 
 ## Slopsquatting (AI Hallucinated Packages)
 
-AI coding assistants hallucinate package names regularly. Attackers register these names with malicious code.
+AI coding assistants hallucinate package names regularly. Attackers register these names with
+malicious code.
 
 Before installing any AI-suggested package:
 
@@ -25,7 +26,8 @@ Before installing any AI-suggested package:
 3. **Cross-reference docs**: Does the framework's official docs mention it?
 4. **Check for typosquatting**: See patterns above
 
-Hallucinated names are often repeatable across sessions, making them predictable targets for attackers.
+Hallucinated names are often repeatable across sessions, making them predictable targets for
+attackers.
 
 ## Detection Checklist
 
