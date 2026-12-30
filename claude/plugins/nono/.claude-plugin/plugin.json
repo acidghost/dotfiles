@@ -1,0 +1,6 @@
+{
+  "name": "nono",
+  "version": "0.1.0",
+  "description": "Shows the nono sandbox around this session, briefs Claude on it and explains denials.",
+  "types": "./types/index.d.ts"
+}

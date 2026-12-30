@@ -19,6 +19,8 @@
       mode: 0755
     ~/.claude:
       mode: 0755
+    ~/.claude/skills:
+      mode: 0755
     ~/.codex:
       mode: 0755
     ~/.config/dotfiles-env:
@@ -82,6 +84,7 @@
       path: agents/AGENTS.local.md
       if: '[ -f agents/AGENTS.local.md ]'
     ~/.claude/settings.json: claude/settings.json
+    ~/.claude/skills/nono: claude/plugins/nono
     ~/.claude/statusline.sh: claude/statusline.sh
     ~/.codex/AGENTS.md: agents/AGENTS.md
     ~/.codex/AGENTS.local.md:
