@@ -13,6 +13,7 @@ shfmt = "3.15.0"
 stylua = "2.7.0"
 ty = "1.5.0"
 
+"github:microsoft/typescript" = "7.1.2"
 "go:golang.org/x/tools/gopls" = "v0.25.0"
 lua-language-server = "3.19.4"
 "npm:bash-language-server" = "5.8.1"
