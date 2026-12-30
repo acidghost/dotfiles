@@ -4,7 +4,9 @@
     "name": "gh-creds-coder",
     "description": "Supplies GitHub credentials through the proxy without exposing raw tokens to the session."
   },
-  "extends": ["gh-ro"],
+  "extends": [
+    "gh-ro"
+  ],
   "environment": {
     "deny_vars": [
       "CODER_AGENT_TOKEN",
@@ -32,7 +34,9 @@
     }
   },
   "network": {
-    "credentials": ["github"],
+    "credentials": [
+      "github"
+    ],
     "custom_credentials": {
       "github": {
         "upstream": "https://api.github.com",
