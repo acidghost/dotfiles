@@ -3,9 +3,16 @@
   "files": {
     "includes": [
       "**",
-      "!nvim/lazy-lock.json",
+      "!.config/mise/locks",
+      "!.plans",
+      "!antidote",
+      "!ble.sh",
+      "!dotbot",
       "!nono/nono-profile.schema.json",
-      "!skills/mattpocock"
+      "!nvim/lazy-lock.json",
+      "!skills/diagram-design",
+      "!skills/mattpocock",
+      "!skills/pstack"
     ]
   },
   "vcs": {
@@ -40,6 +47,11 @@
   "json": {
     "formatter": {
       "expand": "always"
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "proseWrap": "always"
     }
   }
 }
