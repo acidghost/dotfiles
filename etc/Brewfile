@@ -1,90 +1,64 @@
-def has?(s)
-    ENV["DOTFILES_#{s}"] == "1" || system("[ -f ~/.config/dotfiles-env/#{s.downcase} ]")
-end
+# For setting up a Mac. mise installs the other command line tools.
 
-IS_DARWIN       = system "[ $(uname) = Darwin ]"
-IS_LIGHTWEIGHT  = has? :IS_LIGHTWEIGHT
-WITH_APPS       = has? :WITH_APPS
-WITH_LSP        = has? :WITH_LSP
-WITH_VIRT       = has? :WITH_VIRT
-
-tap "homebrew/core"
-tap "homebrew/cask"
-tap "homebrew/cask-drivers"
-tap "homebrew/cask-fonts"
-
-tap "koekeishiya/formulae"      if WITH_APPS && IS_DARWIN
+tap "koekeishiya/formulae"
 
 # Applications
-cask "amethyst"                 if WITH_APPS && IS_DARWIN
-cask "firefox"                  if WITH_APPS && IS_DARWIN
-cask "ghostty"                  if WITH_APPS
-cask "grandperspective"         if WITH_APPS && IS_DARWIN
-brew "mpv"                      if WITH_APPS
-cask "obs"                      if WITH_APPS
-cask "obsidian"                 if WITH_APPS && IS_DARWIN
-cask "owncloud"                 if WITH_APPS && IS_DARWIN
-brew "skhd"                     if WITH_APPS && IS_DARWIN
-cask "slack"                    if WITH_APPS && IS_DARWIN
-cask "spotify"                  if WITH_APPS && IS_DARWIN
-cask "zoom"                     if WITH_APPS && IS_DARWIN
-cask "zotero"                   if WITH_APPS && IS_DARWIN
+cask "amethyst"
+cask "firefox"
+cask "ghostty"
+cask "grandperspective"
+brew "mpv"
+cask "obs"
+cask "obsidian"
+cask "owncloud"
+brew "skhd"
+cask "slack"
+cask "spotify"
+cask "zoom"
+cask "zotero"
 
 # Fonts
-cask "font-fira-code"           if IS_DARWIN
-cask "font-fira-code-nerd-font" if IS_DARWIN
-cask "font-hack-nerd-font"      if IS_DARWIN
+cask "font-fira-code"
+cask "font-fira-code-nerd-font"
+cask "font-hack-nerd-font"
 
 # Hardware support
-cask "1kc-razer"                if IS_DARWIN
+cask "1kc-razer"
 
 # Programming
-brew "shellcheck"
-cask "visual-studio-code"       if WITH_APPS && IS_DARWIN
+cask "visual-studio-code"
 brew "universal-ctags"
 
 # Terminal
-brew "alacritty"                if WITH_APPS
-brew "atuin"
-brew "bat"
 brew "btop"
 brew "chafa"
 brew "dust"
 brew "fastfetch"
-brew "fd"
 brew "figlet"
-brew "fzf"
 brew "gawk"
-brew "git-delta"
 brew "gum"
 brew "htop"
 brew "jless"
-brew "jq"
 brew "just"
 brew "lynx"
-brew "neovim"                   unless IS_LIGHTWEIGHT
+brew "neovim"
 brew "nnn"
 brew "nushell"
-brew "pandoc"                   unless IS_LIGHTWEIGHT
+brew "pandoc"
 brew "pastel"
-brew "ripgrep"
-brew "starship"
 brew "thefuck"
 brew "tmux"
 brew "tree"
 brew "vgrep"
 brew "vifm"
 brew "wakeonlan"
-brew "zoxide"
 
 # TeX
-cask "mactex-no-gui"            if IS_DARWIN
+cask "mactex-no-gui"
 
 # Virtualization / emulation
-if WITH_VIRT
-    cask "docker"               if IS_DARWIN
-    brew "libvirt"
-    brew "podman"
-    brew "qemu"
-    cask "utm"                  if IS_DARWIN
-end
+cask "docker-desktop"
+brew "libvirt"
+brew "podman"
+brew "qemu"
+cask "utm"

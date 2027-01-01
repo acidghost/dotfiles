@@ -5,7 +5,6 @@
 - clean:
     "~":
     "~/.config":
-    "~/.config/dotfiles-env":
     "~/.config/nnn/plugins/":
       force: true
     "~/.config/nvim":
@@ -23,8 +22,6 @@
       mode: 0755
     ~/.codex:
       mode: 0755
-    ~/.config/dotfiles-env:
-      mode: 0755
     ~/.config/nvim:
       mode: 0755
     ~/.pi/agent:
@@ -40,7 +37,6 @@
 
 - shell:
     - [git submodule update --init --recursive, "Updating submodules"]
-    - [rm ~/.config/dotfiles-env/* || true, "Cleaning dotfiles-env"]
     - command: |
         if [ "$(uname)" = Darwin ]; then
           if [ "$DOTFILES_WITH_APPS" = 1 ]; then
@@ -73,9 +69,6 @@
       if: "[ $(uname) = Darwin ]"
     ~/.awk:
     ~/.bashrc: bash/bashrc
-    ~/Brewfile:
-      path: etc/Brewfile
-      if: '[ "$DOTFILES_WITH_BREW" = 1 ]'
     ~/.bunfig.toml: etc/bunfig.toml
     ~/.claude/CLAUDE.md: agents/AGENTS.md
     ~/.claude/CLAUDE.local.md:
@@ -92,19 +85,6 @@
       if: '[ "$DOTFILES_WITH_APPS" = 1 ]'
     ~/.config/atuin:
     ~/.config/btop:
-    ~/.config/dotfiles-env/is_lightweight:
-      path: dotfiles-env/is_lightweight
-      if: '[ "$DOTFILES_IS_LIGHTWEIGHT" = 1 ]'
-    ~/.config/dotfiles-env/with_apps:
-      path: dotfiles-env/with_apps
-      if: '[ "$DOTFILES_WITH_APPS" = 1 ]'
-      force: true
-    ~/.config/dotfiles-env/with_lsp:
-      path: dotfiles-env/with_lsp
-      if: '[ "$DOTFILES_WITH_LSP" = 1 ]'
-    ~/.config/dotfiles-env/with_virt:
-      path: dotfiles-env/with_virt
-      if: '[ "$DOTFILES_WITH_VIRT" = 1 ]'
     ~/.config/fastfetch:
     ~/.config/fzf:
     ~/.config/ghostty:
