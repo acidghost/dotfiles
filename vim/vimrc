@@ -7,12 +7,6 @@ if empty(glob(data_dir . '/autoload/plug.vim'))
     autocmd VimEnter * PlugInstall --sync | source $MYVIMRC
 endif
 
-if filereadable('/opt/homebrew/opt/fzf/plugin/fzf.vim')
-    set rtp+=/opt/homebrew/opt/fzf
-elseif filereadable('/usr/share/doc/fzf/examples/plugin/fzf.vim')
-    set rtp+=/usr/share/doc/fzf/examples
-endif
-
 if isdirectory('/Applications/Ghostty.app/Contents/Resources/vim/vimfiles')
     set rtp+=/Applications/Ghostty.app/Contents/Resources/vim/vimfiles
 endif
@@ -25,8 +19,8 @@ call plug#begin('~/.vim/plugged')
 " Make sure you use single quotes
 Plug 'itchyny/lightline.vim'
 Plug 'tinted-theming/base16-vim'
-" Should be installed system-wide, uncomment otherwise
-" Plug 'junegunn/fzf'
+" Base for fzf.vim, also provides :FZF. The binary comes from PATH
+Plug 'junegunn/fzf'
 Plug 'junegunn/fzf.vim'
 Plug 'machakann/vim-sandwich'
 Plug 'tpope/vim-obsession'

@@ -1,5 +1,10 @@
 # Nushell Environment Config File
 
+# mise is only activated in config.nu, but its tools are needed below
+$env.PATH = ($env.PATH | split row (char esep)
+  | append [$"($env.HOME)/.local/bin" $"($env.HOME)/.local/share/mise/shims"]
+  | uniq)
+
 const prompt_provider = 'starship'
 mkdir ~/.cache/nushell
 
@@ -24,7 +29,7 @@ if $prompt_provider == 'starship' {
 
   def create_right_prompt [] {
       let time_segment = ([
-          (date now | date format '%m/%d/%Y %r')
+          (date now | format date '%m/%d/%Y %r')
       ] | str join)
 
       $time_segment
@@ -76,7 +81,7 @@ touch $dynamic_env_src
 
 # Check if a program (i.e. not a built-in) exists.
 def "program exists" [cmd] {
-  not (which -a $cmd | where not built-in | is-empty)
+  not (which -a $cmd | where type != built-in | is-empty)
 }
 
 seq 1 10 | each { |x| [
