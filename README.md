@@ -15,37 +15,43 @@ is set up as a light server. Private files live in a separate repo, which the
 
 ## Set up a machine
 
-Install `git`, `make` and `gawk` first. On macOS, `gawk` comes from Homebrew.
+Install `git`, `make` and `gawk` first. On macOS, install [Homebrew](https://brew.sh)
+instead.
 
 ```bash
-curl -fsSL https://mise.run | sh
-export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/acidghost/dotfiles.git ~/.dotfiles
+cd ~/.dotfiles
 
-# Clone the repo, link the files and install the tools. -E picks the optional
-# parts, --save-env remembers them in miserc.local.toml, which is not committed.
-mise -E agents,dev bootstrap --save-env \
-  --from https://github.com/acidghost/dotfiles.git \
-  --from-dir ~/.dotfiles --config-dir .config/mise
-cd ~/.dotfiles && mise trust
+# Pick the optional parts. Skip this for a light server.
+echo 'env = ["agents", "dev"]' > .config/mise/miserc.local.toml
+
+make server   # on a Mac: make macos
 
 # Only on machines to push from
 git remote set-url --push origin git@github.com:acidghost/dotfiles.git
 ```
 
-The `private` part clones over SSH. To use HTTPS on a machine, run this before
-`mise bootstrap`:
+Both run `./install`, which installs mise if it is missing, links the files and
+installs the tools. `make macos` also installs the apps in `etc/Brewfile` and applies
+system preferences. On servers, install Neovim, vifm, nnn, btop and fastfetch with the
+system's package manager.
 
-```bash
-mise vars private_repo=https://github.com/acidghost/dotfiles-private.git
+The mise version it installs is pinned in `bin/mise`. Update it with
+`mise generate install-script --write ./bin/mise`.
+
+An existing `~/.bashrc` or `~/.zshrc` is renamed to `*.dotfiles.bck`. mise stops at any
+other existing file: move it away and run it again.
+
+The `private` part clones over SSH. To use HTTPS on a machine, add this to
+`.config/mise/config.local.toml` first:
+
+```toml
+[vars]
+private_repo = "https://github.com/acidghost/dotfiles-private.git"
 ```
 
-mise stops instead of replacing existing files, such as the `~/.bashrc` some
-systems come with: move them away and run it again.
-
-Don't set `MISE_ENV`: it overrides the parts picked in the file.
-
-On macOS, `brew bundle --file etc/Brewfile` installs the apps and `./etc/macos`
-applies system preferences.
+Containers run `./install` on their own and pick their parts with `MISE_ENV=agents,dev`.
+Don't set it elsewhere: it overrides the parts picked in the file.
 
 ## Common commands
 

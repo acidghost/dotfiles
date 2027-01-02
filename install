@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
-# Set defaults for environments that call this script directly (e.g. dev containers, codespaces)
-export DOTFILES_IS_LIGHTWEIGHT=${DOTFILES_IS_LIGHTWEIGHT:-1}
-export DOTFILES_WITH_APPS=${DOTFILES_WITH_APPS:-0}
-export DOTFILES_WITH_BREW=${DOTFILES_WITH_BREW:-0}
-export DOTFILES_WITH_LSP=${DOTFILES_WITH_LSP:-0}
-export DOTFILES_WITH_VIRT=${DOTFILES_WITH_VIRT:-0}
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-CONFIG="install.conf.yaml"
-DOTBOT_DIR="dotbot"
+export PATH="$HOME/.local/bin:$PATH"
+command -v mise >/dev/null || MISE_INSTALL_PATH="$HOME/.local/bin/mise" ./bin/mise --version
 
-DOTBOT_BIN="bin/dotbot"
-BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The nono-hitl service runs mise from here
+mkdir -p ~/.local/bin
+[ -e ~/.local/bin/mise ] || ln -s "$(command -v mise)" ~/.local/bin/mise
 
-cd "${BASEDIR}"
-git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
-git submodule update --init --recursive "${DOTBOT_DIR}"
+# mise stops at existing files, and containers come with their own
+for f in ~/.bashrc ~/.zshrc; do
+  if [ -f "$f" ] && [ ! -L "$f" ]; then
+    mv "$f" "$f.dotfiles.bck"
+  fi
+done
 
-"${BASEDIR}/${DOTBOT_DIR}/${DOTBOT_BIN}" -d "${BASEDIR}" -c "${CONFIG}" "${@}"
+# Without this link, the first run silently ignores miserc.local.toml
+mkdir -p ~/.config
+[ -e ~/.config/mise ] || ln -s "$PWD/.config/mise" ~/.config/mise
+
+mise trust
+mise bootstrap --yes

@@ -1,1 +1,2 @@
 *.nu linguist-language=Nushell
+bin/mise linguist-generated
