@@ -1,3 +1,4 @@
 [tools]
+bitwarden-secrets-manager = "2.1.0"
 coder = "2.40.4"
 "npm:igir" = "5.8.1"
