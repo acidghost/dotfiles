@@ -1,0 +1,15 @@
+[dotfiles]
+"~/.agents/*" = "agents/*"
+"~/.claude/CLAUDE*.md" = "agents/AGENTS*.md"
+"~/.claude/settings.json" = "claude/settings.json"
+"~/.claude/skills/nono" = "claude/plugins/nono"
+"~/.claude/statusline.sh" = "claude/statusline.sh"
+"~/.codex/AGENTS*.md" = "agents/AGENTS*.md"
+"~/.pi/agent/AGENTS*.md" = "agents/AGENTS*.md"
+"~/.pi/agent/extensions" = "pi/extensions"
+"~/.pi/agent/settings.json" = "pi/settings.json"
+
+# Profiles are linked one by one so that private ones can sit next to them.
+"~/.config/nono/config.toml" = "nono/config.toml"
+"~/.config/nono/nono-profile.schema.json" = "nono/nono-profile.schema.json"
+"~/.config/nono/profiles" = { source = "nono/profiles", mode = "symlink-each" }

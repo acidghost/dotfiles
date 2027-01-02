@@ -2,6 +2,7 @@ __pycache__
 node_modules/
 
 .config/mise/config.local.toml
+.config/mise/miserc.local.toml
 .config/mise/mise.local.lock
 agents/AGENTS.local.md
 btop/btop.log

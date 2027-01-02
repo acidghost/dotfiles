@@ -1,0 +1,47 @@
+[dotfiles]
+"~/.awk" = "awk"
+"~/.bashrc" = "bash/bashrc"
+"~/.bunfig.toml" = "etc/bunfig.toml"
+"~/.config/atuin" = "atuin"
+"~/.config/btop" = "btop"
+"~/.config/fastfetch" = "fastfetch"
+"~/.config/fzf" = "fzf"
+"~/.config/git" = "git"
+"~/.config/helix" = "helix"
+"~/.config/lsd" = "lsd"
+"~/.config/mise" = ".config/mise"
+"~/.config/nnn/plugins/*" = "nnn/plugins/*"
+"~/.config/nnn/plugins/.iconlookup" = "nnn/plugins/.iconlookup"
+"~/.config/nvim/*" = "nvim/*"
+"~/.config/pip" = "pip"
+"~/.config/rex" = "rex"
+"~/.config/starship.toml" = "etc/starship.toml"
+"~/.config/uv" = "uv"
+"~/.config/vifm" = "vifm"
+"~/Library/Application Support/hours" = { source = "hours", variants = [{ os = "macos" }] }
+"~/.npmrc" = "etc/npmrc"
+"~/.p10k.zsh" = "zsh/p10k.zsh"
+"~/.scripts" = { source = "scripts", mode = "symlink-each" } # also removes links to deleted scripts
+"~/.scripts/iconlookup" = "nnn/plugins/.iconlookup"
+"~/.scripts/tmux-list-keys" = "tmux/scripts/tmux-list-keys"
+"~/.scripts/tmux-restore" = "tmux/scripts/tmux-restore"
+"~/.shell" = "shell"
+"~/.tmux.conf" = "tmux/tmux.conf"
+"~/.tmux/scripts" = { source = "tmux/scripts", mode = "symlink-each", exclude = ["tmux-*"] }
+"~/.vim/*" = "vim/*"
+"~/vusec.ascii" = "vusec.ascii"
+"~/.zsh_plugins.txt" = "zsh/plugins.txt"
+"~/.zprofile" = "zsh/zprofile"
+"~/.zshenv" = "zsh/zshenv"
+"~/.zshrc" = "zsh/zshrc"
+
+[dotfiles.nushell]
+source = "nushell/*"
+variants = [
+  { os = "linux", target = "~/.config/nushell/*" },
+  { os = "macos", target = "~/Library/Application Support/nushell/*" },
+]
+
+[tasks.bootstrap]
+description = "Fetch submodules and build ble.sh"
+run = ["git submodule update --init --recursive", "make -C ble.sh"]

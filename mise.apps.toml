@@ -1,0 +1,12 @@
+[dotfiles]
+"~/.amethyst" = { source = "etc/amethyst.json", variants = [{ os = "macos" }] }
+"~/.config/alacritty" = "alacritty"
+"~/.config/ghostty" = "ghostty"
+"~/.config/mpv" = "mpv"
+
+[dotfiles.vscode]
+source = "vscode/*"
+variants = [
+  { os = "linux", target = "~/.config/Code/User/*" },
+  { os = "macos", target = "~/Library/Application Support/Code/User/*" },
+]

@@ -1,0 +1,9 @@
+[vars.private_repo]
+default = "git@github.com:acidghost/dotfiles-private.git"
+prompt = "URL of the private dotfiles repo"
+
+[bootstrap.repos]
+"~/.dotfiles-private" = { url = "{{ vars.private_repo }}" }
+
+[bootstrap.hooks.post-repos]
+run = "mise trust ~/.dotfiles-private && mise -C ~/.dotfiles-private dot apply --yes"
