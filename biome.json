@@ -7,7 +7,6 @@
       "!.plans",
       "!antidote",
       "!ble.sh",
-      "!dotbot",
       "!nono/nono-profile.schema.json",
       "!nvim/lazy-lock.json",
       "!skills/diagram-design",

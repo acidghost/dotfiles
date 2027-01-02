@@ -8,8 +8,7 @@
   "commitMessageAction": "",
   "commitMessageTopic": "{{depName}}",
   "ignoreDeps": [
-    "ble.sh",
-    "dotbot"
+    "ble.sh"
   ],
   "ignorePaths": [
     "**/mise/locks/**/package.json"
