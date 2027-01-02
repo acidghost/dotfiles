@@ -58,8 +58,8 @@ mise dot apply             # apply only the links
 mise dot status            # show what differs
 ```
 
-The `mise dot` commands skip the private files. Run them in `~/.dotfiles-private` for
-those.
+The `mise dot` commands skip the private files and list them as `orphaned`. Don't use
+`--prune`, which would delete them. Run the commands in `~/.dotfiles-private` for those.
 
 To add a part later, edit `.config/mise/miserc.local.toml` and run `mise bootstrap`.
 After removing a part or a private `.tera` file, delete what it left in the home
